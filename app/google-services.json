@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "26368445574",
+    "project_id": "android-328ce",
+    "storage_bucket": "android-328ce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:26368445574:android:9e02827c794f95af5f9507",
+        "android_client_info": {
+          "package_name": "com.example.android"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "26368445574-nn7gm26crfcu4daf79esl0i2i4ocehsv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHiimXQsBOpnzTE4hGX8iTI8IwWU4Hpeo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "26368445574-nn7gm26crfcu4daf79esl0i2i4ocehsv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,276 @@
+package com.example.android.data.network
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Headers
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Url
+
+@Serializable
+data class LoginRequest(
+    @SerialName("username") val username: String,
+    @SerialName("password") val password: String
+) {
+    override fun toString(): String = "LoginRequest(username='$username')"
+}
+
+@Serializable
+data class LoginResponse(
+    val access: String,
+    val refresh: String,
+    val user: ProfileResponse? = null
+) {
+    override fun toString(): String = "LoginResponse(access=***, refresh=***, user=$user)"
+}
+
+@Serializable
+data class ProfileResponse(
+    val id: String,
+    val admission_no: String? = null,
+    val full_name: String,
+    val email: String,
+    val role: String? = null,
+    val course: String? = null
+)
+
+@Serializable
+data class UserDto(val id: String, val name: String, val email: String)
+
+
+interface ApiService {
+    @POST("auth/login")
+    @Headers("Content-Type: application/json", "Accept: application/json")
+    suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+    
+    @GET("profile/me")
+    suspend fun getProfile(): Response<ProfileResponse>
+
+    @GET("users")
+    suspend fun getUsers(): Response<List<UserDto>>
+
+    // Voting
+    @Serializable
+    data class ElectionResponse(val id: String, val title: String)
+
+    @Serializable
+    data class ElectionsListResponse(val elections: List<ElectionResponse>)
+
+    @Serializable
+    data class CreateElectionRequest(val title: String)
+
+    @Serializable
+    data class ElectionDetailResponse(val id: String, val title: String, val candidates: List<CandidateDto> = emptyList(), val results: Map<String, Int>? = null)
+
+    @Serializable
+    data class CandidateDto(val name: String)
+
+    @Serializable
+    data class AddCandidateRequest(val name: String)
+
+    @Serializable
+    data class CastVoteRequest(val candidate: String)
+
+    @Serializable
+    data class VoteResultItem(val candidate: String, val votes: Int)
+
+    @Serializable
+    data class VoteResultsResponse(val results: List<VoteResultItem>)
+
+    @GET("voting/elections")
+    suspend fun listElections(): Response<ElectionsListResponse>
+
+    @POST("voting/elections")
+    suspend fun createElection(@Body request: CreateElectionRequest): Response<ElectionResponse>
+
+    @GET("voting/elections/{id}")
+    suspend fun getElection(@Path("id") id: String): Response<ElectionDetailResponse>
+
+    @POST("voting/elections/{id}/candidates")
+    suspend fun addCandidate(@Path("id") id: String, @Body request: AddCandidateRequest): Response<Map<String, String>>
+
+    @POST("voting/elections/{id}/vote")
+    suspend fun castVote(@Path("id") id: String, @Body request: CastVoteRequest): Response<Map<String, String>>
+
+    @GET("voting/elections/{id}/results")
+    suspend fun getResults(@Path("id") id: String): Response<VoteResultsResponse>
+
+    // Virtual Campus - Zoom Rooms
+    @Serializable
+    data class ZoomRoom(
+        val id: String,
+        val course_code: String,
+        val course_title: String,
+        val start_time: String,
+        val join_url: String,
+    )
+
+    @Serializable
+    data class ZoomRoomsResponse(val rooms: List<ZoomRoom>)
+
+    @GET("virtual/zoom-rooms")
+    suspend fun getZoomRooms(): Response<ZoomRoomsResponse>
+
+    // Attendance
+    @Serializable
+    data class MarkAttendanceRequest(val course_id: String? = null)
+
+    @Serializable
+    data class AttendanceSummary(val present: Int, val enrolled: Int)
+
+    @POST("virtual/zoom-rooms/{roomId}/attendance/mark")
+    suspend fun markAttendance(@Path("roomId") roomId: String, @Body request: MarkAttendanceRequest = MarkAttendanceRequest()): Response<Map<String, String>>
+
+    @GET("virtual/zoom-rooms/{roomId}/attendance/summary")
+    suspend fun getAttendanceSummary(@Path("roomId") roomId: String, @retrofit2.http.Query("course_id") courseId: String? = null, @retrofit2.http.Query("date") date: String? = null): Response<AttendanceSummary>
+
+    // Academics - Course Registration
+    @Serializable
+    data class CourseRegistrationItem(
+        val course_code: String,
+        val course_name: String,
+        val credits: Int,
+        val semester: String,
+        val status: String
+    )
+
+    @Serializable
+    data class CourseRegistrationResponse(val items: List<CourseRegistrationItem>)
+
+    @GET("academics/course-registration")
+    suspend fun getCourseRegistration(): Response<CourseRegistrationResponse>
+
+    // Academics - Course Work
+    @Serializable
+    data class CourseWorkItem(
+        val course_code: String,
+        val assignment: String,
+        val marks: Double,
+        val max_marks: Double,
+        val due_date: String,
+        val status: String
+    )
+    @Serializable
+    data class CourseWorkResponse(val items: List<CourseWorkItem>)
+    @GET("academics/course-work")
+    suspend fun getCourseWork(): Response<CourseWorkResponse>
+
+    // Academics - Exam Card
+    @Serializable
+    data class ExamCardItem(
+        val id: String? = null,
+        val course_code: String,
+        val course_name: String,
+        val date: String? = null,
+        val start_time: String? = null,
+        val end_time: String? = null,
+        val venue: String? = null
+    )
+    @Serializable
+    data class ExamCardResponse(val items: List<ExamCardItem>)
+    @GET("academics/exam-card")
+    suspend fun getExamCard(): Response<ExamCardResponse>
+
+    // Academics - Exam Audit
+    @Serializable
+    data class ExamAuditItem(
+        val course_code: String,
+        val audit_note: String,
+        val status: String
+    )
+    @Serializable
+    data class ExamAuditResponse(val items: List<ExamAuditItem>)
+    @GET("academics/exam-audit")
+    suspend fun getExamAudit(): Response<ExamAuditResponse>
+
+    // Academics - Exam Result
+    @Serializable
+    data class ExamResultItem(
+        val course_code: String,
+        val course_name: String,
+        val score: Double,
+        val grade_letter: String,
+        val approved: Boolean
+    )
+    @Serializable
+    data class ExamResultResponse(val items: List<ExamResultItem>)
+    @GET("academics/result")
+    suspend fun getExamResult(): Response<ExamResultResponse>
+
+    // Academics - Academic Leave
+    @Serializable
+    data class AcademicLeaveItem(
+        val request_id: String? = null,
+        val start_date: String? = null,
+        val end_date: String? = null,
+        val status: String? = null
+    )
+    @Serializable
+    data class AcademicLeaveResponse(val items: List<AcademicLeaveItem>)
+    @GET("academics/academic-leave")
+    suspend fun getAcademicLeave(): Response<AcademicLeaveResponse>
+
+    // Academics - Clearance
+    @Serializable
+    data class ClearanceItem(
+        val department: String? = null,
+        val status: String? = null,
+            val remark: String? = null
+    )
+    @Serializable
+    data class ClearanceResponse(val items: List<ClearanceItem>)
+    @GET("academics/clearance")
+    suspend fun getClearance(): Response<ClearanceResponse>
+
+    // Finance
+    @Serializable
+    data class FinanceBalanceResponse(val balance: Double)
+    
+    @GET("finance/view-balance")
+    suspend fun getFeeBalance(): Response<FinanceBalanceResponse>
+
+    @Serializable
+    data class ReceiptItem(
+        val receipt_no: String,
+        val amount: Double,
+        val date: String,
+        val description: String
+    )
+    @Serializable
+    data class ReceiptsResponse(val receipts: List<ReceiptItem>)
+    
+    @GET("finance/receipts")
+    suspend fun getReceipts(): Response<ReceiptsResponse>
+
+    // Support
+    @Serializable
+    data class SupportTicketItem(
+        val id: Int,
+        val title: String,
+        val description: String,
+        val category: String,
+        val status: String,
+        val priority: String,
+        val created_at: String
+    )
+    @Serializable
+    data class SupportTicketsResponse(val items: List<SupportTicketItem>)
+    
+    @Serializable
+    data class CreateTicketRequest(
+        val title: String,
+        val description: String,
+        val category: String,
+        val priority: String
+    )
+
+    @GET("support/tickets")
+    suspend fun getSupportTickets(): Response<SupportTicketsResponse>
+
+    @POST("support/tickets")
+    suspend fun createSupportTicket(@Body request: CreateTicketRequest): Response<SupportTicketItem>
+
+}
