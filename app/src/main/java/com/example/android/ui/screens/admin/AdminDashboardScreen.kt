@@ -7,6 +7,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -18,6 +20,17 @@ import com.example.android.ui.components.MenuActionItem
 
 @Composable
 fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repository = androidx.compose.runtime.remember { com.example.android.data.repository.AdminRepository(context) }
+    var stats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.example.android.data.model.AdminStats?>(null) }
+    
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val result = repository.getSystemStats()
+        if (result.isSuccess) {
+            stats = result.getOrNull()
+        }
+    }
+
     AppScaffold(title = "Admin Console") {
         Column(
             modifier = Modifier
@@ -94,19 +107,25 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                 MenuActionItem(icon = Icons.Default.Add, label = "Create Election") {
                      onNavigate("admin_create_election")
                 }
-                MenuActionItem(icon = Icons.Default.Stop, label = "Close Voting Period")
                 MenuActionItem(icon = Icons.Default.BarChart, label = "View Live Results") {
                      onNavigate("voting")
                 }
             }
             
-            // System Stats (Mock)
+            // System Stats (Real)
             DashboardCard(title = "System Overview", icon = Icons.Default.Dns, color = Color(0xFF455A64)) {
-                Text("Registered Users: 1,254")
-                Divider(modifier = Modifier.padding(vertical = 8.dp))
-                Text("Active Sessions: 43")
-                Divider(modifier = Modifier.padding(vertical = 8.dp))
-                Text("Database Status: Healthy")
+                if (stats != null) {
+                    Text("Total Users: ${stats!!.totalUsers}")
+                    Text(" - Students: ${stats!!.students}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                    Text(" - Staff: ${stats!!.staff}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    Text("Active Elections: ${stats!!.activeElections}")
+                    Text("Pending Tickets: ${stats!!.pendingTickets}")
+                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    Text("Database Status: ${stats!!.dbStatus}", color = Color.Green)
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
+                }
             }
         }
     }

@@ -60,7 +60,43 @@ class SupportRepository(context: Context? = null) {
         } catch (e: Exception) { Result.failure(e) }
     }
     
-    suspend fun updateTicketStatus(ticketId: String, status: String, adminId: String) {}
+    suspend fun getTicketDetails(id: String): Result<Pair<com.example.android.data.model.Ticket, List<com.example.android.data.model.TicketMessage>>> {
+        return try {
+            val response = api.getTicketDetails(id)
+            if (response.isSuccessful && response.body() != null) {
+                val body = response.body()!!
+                Result.success(Pair(body.ticket, body.messages))
+            } else {
+                Result.failure(Exception("Failed to load ticket"))
+            }
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    suspend fun postMessage(ticketId: String, message: String): Result<com.example.android.data.model.TicketMessage> {
+        return try {
+            val response = api.replyToTicket(ticketId, com.example.android.data.model.TicketReplyRequest(message))
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                Result.failure(Exception("Failed to send message: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateTicketStatus(ticketId: String, status: String): Result<com.example.android.data.model.Ticket> {
+        return try {
+            val response = api.updateTicketStatus(ticketId, com.example.android.data.model.UpdateTicketStatusRequest(status))
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                Result.failure(Exception("Failed to update status"))
+            }
+        } catch (e: Exception) {
+             Result.failure(e)
+        }
+    }
     
     suspend fun submitComplaint(userId: String, title: String, description: String, category: String): Result<Unit> {
         return createSupportTicket(title, description, category, "medium")

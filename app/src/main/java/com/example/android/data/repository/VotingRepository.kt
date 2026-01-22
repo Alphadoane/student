@@ -1,86 +1,36 @@
 package com.example.android.data.repository
 
 import android.content.Context
+import com.example.android.data.model.CandidateRequest
+import com.example.android.data.model.Election
+import com.example.android.data.model.ElectionRequest
+import com.example.android.data.model.VoteRequest
+import com.example.android.data.model.ElectionResultsResponse
+import com.example.android.data.model.Candidate
 import com.example.android.data.network.ApiService
 import com.example.android.data.network.NetworkModule
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import retrofit2.Response
 
-/**
- * VotingRepository
- * Handles Elections, Candidates, and Votes.
- */
-class VotingRepository(context: Context? = null) {
+class VotingRepository(private val context: Context) {
+    private val api: ApiService by lazy { NetworkModule.createApiService(context) }
 
-    private val api: ApiService by lazy {
-        NetworkModule.apiInstance ?: throw IllegalStateException("API not initialized. Call StudentRepository.init(context)")
+    suspend fun getElections(): Response<com.example.android.data.model.ElectionListResponse> {
+        return api.getElections()
     }
 
-    fun getElections(): Flow<List<Map<String, Any>>> = flow {
-        try {
-            val res = api.listElections()
-            if (res.isSuccessful) {
-                val list = res.body()?.elections?.map {
-                    mapOf("id" to it.id, "title" to it.title)
-                } ?: emptyList()
-                emit(list)
-            } else {
-                emit(emptyList())
-            }
-        } catch (e: Exception) { emit(emptyList()) }
-    }
-    
-    fun getCandidates(electionId: String): Flow<List<Map<String, Any>>> = flow {
-         try {
-            val res = api.getElection(electionId)
-            if (res.isSuccessful) {
-                val list = res.body()?.candidates?.map {
-                    mapOf("id" to it.name, "name" to it.name, "vote_count" to 0)
-                } ?: emptyList()
-                emit(list)
-            } else {
-                emit(emptyList())
-            }
-         } catch (e: Exception) { emit(emptyList()) }
-    }
-    
-    suspend fun createElection(title: String): Result<Unit> {
-        return try {
-             val res = api.createElection(ApiService.CreateElectionRequest(title))
-             if (res.isSuccessful) {
-                 Result.success(Unit)
-             } else {
-                 Result.failure(Exception("Failed to create election: ${res.code()} ${res.message()}"))
-             }
-        } catch (e: Exception) { Result.failure(e) }
-    }
-    
-    suspend fun addCandidate(electionId: String, name: String): Result<Unit> {
-         return try {
-             val res = api.addCandidate(electionId, ApiService.AddCandidateRequest(name))
-             if (res.isSuccessful) {
-                 Result.success(Unit)
-             } else {
-                 Result.failure(Exception("Failed to add candidate: ${res.code()} ${res.message()}"))
-             }
-        } catch (e: Exception) { Result.failure(e) }
+    suspend fun createElection(request: ElectionRequest): Response<Election> {
+        return api.createElection(request)
     }
 
-    suspend fun hasUserVoted(electionId: String, userId: String): Boolean = false 
-
-    suspend fun castVote(electionId: String, candidateId: String, userId: String): Result<Unit> {
-         return try {
-             val res = api.castVote(electionId, ApiService.CastVoteRequest(candidate = candidateId))
-             if (res.isSuccessful) {
-                 Result.success(Unit)
-             } else {
-                 Result.failure(Exception("Failed to cast vote: ${res.code()} ${res.message()}"))
-             }
-        } catch (e: Exception) { Result.failure(e) }
+    suspend fun addCandidate(electionId: Int, request: CandidateRequest): Response<Candidate> {
+        return api.addCandidate(electionId, request)
     }
 
-    suspend fun getUserProfile(type: String): com.example.android.data.model.User? {
-        // Mock implementation
-        return com.example.android.data.model.User(id="voter1", email="student@example.com", firstName="Student", lastName="User", role=com.example.android.data.model.UserRole.STUDENT)
+    suspend fun castVote(electionId: Int, request: VoteRequest): Response<Unit> {
+        return api.castVote(electionId, request)
+    }
+
+    suspend fun getElectionResults(electionId: Int): Response<ElectionResultsResponse> {
+        return api.getElectionResults(electionId)
     }
 }

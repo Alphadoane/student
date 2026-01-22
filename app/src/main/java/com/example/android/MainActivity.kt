@@ -89,6 +89,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import com.example.android.ui.screens.ComplaintScreen
+import com.example.android.ui.screens.admin.AdminElectionScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -490,7 +491,7 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
              com.example.android.ui.screens.admin.AdminZoomMgmtScreen(onNavigateBack = { navController.popBackStack() })
          }
          composable("admin_create_election") { 
-              SimpleScreen("Create Election (Coming Soon)")
+              AdminElectionScreen(onNavigateBack = { navController.popBackStack() })
          }
          // Duplicate admin_audit removed
 

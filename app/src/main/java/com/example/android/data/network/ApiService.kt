@@ -60,6 +60,28 @@ interface ApiService {
 
     @GET("users")
     suspend fun getUsers(): Response<List<UserDto>>
+    
+    @GET("admin/stats")
+    suspend fun getAdminStats(): Response<com.example.android.data.model.AdminStats>
+
+    @POST("auth/register")
+    suspend fun createUser(@Body request: com.example.android.data.model.CreateUserRequest): Response<com.example.android.data.model.CreateUserResponse>
+
+    // Voting
+    @GET("voting/elections")
+    suspend fun getElections(): Response<com.example.android.data.model.ElectionListResponse>
+
+    @POST("voting/elections")
+    suspend fun createElection(@Body request: com.example.android.data.model.ElectionRequest): Response<com.example.android.data.model.Election>
+
+    @POST("voting/elections/{id}/candidates")
+    suspend fun addCandidate(@Path("id") electionId: Int, @Body request: com.example.android.data.model.CandidateRequest): Response<com.example.android.data.model.Candidate>
+
+    @POST("voting/elections/{id}/vote")
+    suspend fun castVote(@Path("id") electionId: Int, @Body request: com.example.android.data.model.VoteRequest): Response<Unit>
+    
+    @GET("voting/elections/{id}/results")
+    suspend fun getElectionResults(@Path("id") electionId: Int): Response<com.example.android.data.model.ElectionResultsResponse>
 
     // Voting
     @Serializable
@@ -278,8 +300,17 @@ interface ApiService {
 
     @GET("support/tickets")
     suspend fun getSupportTickets(): Response<SupportTicketsResponse>
+    
+    @GET("support/tickets/{id}")
+    suspend fun getTicketDetails(@Path("id") id: String): Response<com.example.android.data.model.TicketDetailsResponse>
 
     @POST("support/tickets")
     suspend fun createSupportTicket(@Body request: CreateTicketRequest): Response<SupportTicketItem>
+    
+    @POST("support/tickets/{id}")
+    suspend fun replyToTicket(@Path("id") id: String, @Body request: com.example.android.data.model.TicketReplyRequest): Response<com.example.android.data.model.TicketMessage>
+    
+    @POST("support/tickets/{id}/status")
+    suspend fun updateTicketStatus(@Path("id") id: String, @Body request: com.example.android.data.model.UpdateTicketStatusRequest): Response<com.example.android.data.model.Ticket>
 
 }

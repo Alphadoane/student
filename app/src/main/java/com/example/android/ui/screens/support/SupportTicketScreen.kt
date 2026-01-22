@@ -77,7 +77,7 @@ fun SupportTicketScreen(
                                 Button(
                                     onClick = {
                                         scope.launch {
-                                            repository.updateTicketStatus(ticket["id"] as String, "Resolved", adminId)
+                                            repository.updateTicketStatus(ticket["id"] as String, "Resolved")
                                             tickets = repository.getSupportTickets(filter) // Refresh
                                         }
                                     },

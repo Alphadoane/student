@@ -108,6 +108,8 @@ fun AdminUserMgmtScreen(
         }
         
         if (showCreateDialog) {
+            var regNo by remember { mutableStateOf("") }
+            
             AlertDialog(
                 onDismissRequest = { showCreateDialog = false },
                 title = { Text("Create New User") },
@@ -126,12 +128,24 @@ fun AdminUserMgmtScreen(
                                 )
                             }
                         }
+                        
+                        if (newRole == UserRole.STUDENT) {
+                            OutlinedTextField(value = regNo, onValueChange = { regNo = it }, label = { Text("Reg Number (Optional)") })
+                        }
                     }
                 },
                 confirmButton = {
                     Button(onClick = {
-                        // Mock creation logic
-                        showCreateDialog = false
+                        scope.launch {
+                            val result = repository.createUser(newName, newEmail, newRole, if (newRole == UserRole.STUDENT) regNo.ifBlank { null } else null)
+                            if (result.isSuccess) {
+                                // show success (toast etc, for now just close)
+                                showCreateDialog = false
+                            } else {
+                                // show error
+                                // In a real app we'd expose error state to UI
+                            }
+                        }
                     }) { Text("Create") }
                 },
                 dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }

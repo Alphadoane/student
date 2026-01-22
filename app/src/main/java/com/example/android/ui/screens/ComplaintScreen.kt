@@ -5,16 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -22,52 +23,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.android.data.repository.SupportRepository
 import com.example.android.data.repository.AuthRepository
+import com.example.android.data.model.Ticket
+import com.example.android.data.model.TicketMessage
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @Composable
 fun ComplaintScreen() {
     val context = LocalContext.current
+    val repository = remember { SupportRepository(context) }
+    var currentScreen by remember { mutableStateOf("list") }
+    var selectedTicketId by remember { mutableStateOf<String?>(null) }
+    
+    // User role check (simplified, ideally passed down)
     val authRepo = remember { AuthRepository(context) }
-    val firestoreRepo = remember { SupportRepository() }
-    val scope = rememberCoroutineScope()
+    // We'd fetch this properly, but for now we rely on backend logic for what tickets we receive
     
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Submit Complaint", "My Complaints")
-    
-    var userId by remember { mutableStateOf<String?>(null) }
-    
-    LaunchedEffect(Unit) {
-        // We fetch the profile using "me" which the repository handles via token
-        val user = firestoreRepo.getUserProfile("me")
-        userId = user?.id
-    }
-
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        TabRow(selectedTabIndex = selectedTab) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    text = { Text(title) }
-                )
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        if (userId != null) {
-            if (selectedTab == 0) {
-                SubmitComplaintTab(userId!!, firestoreRepo) {
-                    selectedTab = 1 // Switch to list after submission
+    when (currentScreen) {
+        "list" -> {
+            ComplaintListScreen(
+                repository = repository,
+                onTicketClick = { id -> 
+                    selectedTicketId = id
+                    currentScreen = "chat"
                 }
-            } else {
-                ComplaintListTab(userId!!, firestoreRepo)
-            }
-        } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            )
+        }
+        "chat" -> {
+            if (selectedTicketId != null) {
+                ComplaintChatScreen(
+                    ticketId = selectedTicketId!!,
+                    repository = repository,
+                    onBack = { 
+                        selectedTicketId = null
+                        currentScreen = "list" 
+                    }
+                )
             }
         }
     }
@@ -75,181 +65,248 @@ fun ComplaintScreen() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SubmitComplaintTab(userId: String, repo: SupportRepository, onSuccess: () -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Academic") }
-    var isSubmitting by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
+fun ComplaintListScreen(
+    repository: SupportRepository,
+    onTicketClick: (String) -> Unit
+) {
+    var complaints by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    
     val scope = rememberCoroutineScope()
     
-    val categories = listOf("Academic", "Administrative", "Hostel", "Finance", "Other")
-    var expanded by remember { mutableStateOf(false) }
+    // Refresh Logic
+    val refresh = {
+        scope.launch {
+            isLoading = true
+            complaints = repository.getSupportTickets(null)
+            isLoading = false
+        }
+    }
+    
+    LaunchedEffect(Unit) { refresh() }
 
-    Column {
-        Text("Submit a New Complaint", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        OutlinedTextField(
-            value = title,
-            onValueChange = { title = it },
-            label = { Text("Title") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = category,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Category") },
-                trailingIcon = { 
-                    IconButton(onClick = { expanded = true }) {
-                        Icon(Icons.Default.ExpandMore, contentDescription = "Expand")
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showCreateDialog = true }, containerColor = Color(0xFF1D3762)) {
+                Icon(Icons.Default.Add, null, tint = Color.White)
+            }
+        }
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
+            Text("Support Tickets", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            if (isLoading) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else if (complaints.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tickets found.") }
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(complaints) { ticket ->
+                        TicketItem(ticket, onClick = { onTicketClick(ticket["id"] as String) })
                     }
-                },
-                modifier = Modifier.fillMaxWidth().clickable { expanded = true }
-            )
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                categories.forEach { cat ->
-                    DropdownMenuItem(
-                        text = { Text(cat) },
-                        onClick = {
-                            category = cat
-                            expanded = false
-                        }
-                    )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        OutlinedTextField(
-            value = description,
-            onValueChange = { description = it },
-            label = { Text("Description") },
-            modifier = Modifier.fillMaxWidth().height(150.dp),
-            maxLines = 10
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        if (message.isNotEmpty()) {
-            Text(message, color = if (message.startsWith("Success")) Color(0xFF006400) else Color.Red)
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        Button(
-            onClick = {
-                if (title.isBlank() || description.isBlank()) {
-                    message = "Please fill all fields"
-                    return@Button
-                }
-                isSubmitting = true
-                scope.launch {
-                    repo.submitComplaint(userId, title, description, category)
-                        .onSuccess {
-                            isSubmitting = false
-                            message = "Success! Complaint submitted."
-                            title = ""
-                            description = ""
-                            onSuccess()
-                        }
-                        .onFailure {
-                            isSubmitting = false
-                            message = "Error: ${it.message}"
-                        }
-                }
-            },
-            enabled = !isSubmitting,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (isSubmitting) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-            else Text("Submit Complaint")
-        }
+    }
+    
+    if (showCreateDialog) {
+        CreateTicketDialog(repository = repository, onDismiss = { showCreateDialog = false }, onSuccess = { refresh() })
     }
 }
 
 @Composable
-fun ComplaintListTab(userId: String, repo: SupportRepository) {
-    val complaintsState = repo.getComplaints(userId).collectAsState(initial = emptyList())
-    val complaints = complaintsState.value
-    
-    if (complaints.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No complaints found.", color = Color.Gray)
-        }
-    } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(complaints) { complaint ->
-                ComplaintItem(complaint)
-            }
-        }
-    }
-}
-
-@Composable
-fun ComplaintItem(complaint: Map<String, Any>) {
-    var expanded by remember { mutableStateOf(false) }
-    val title = complaint["title"] as? String ?: "No Title"
-    val status = complaint["status"] as? String ?: "Pending"
-    val description = complaint["description"] as? String ?: ""
-    val resolution = complaint["resolution_note"] as? String ?: ""
-    
-    val dateStr = complaint["created_at"] as? String ?: ""
-    // created_at from Django is likely ISO format or similar, e.g. "2023-10-27T10:00:00Z"
-    // For now we just display it, or try basic formatting
-    val date = if (dateStr.length >= 10) dateStr.substring(0, 10) else dateStr
-
-    val statusColor = when(status) {
-        "Resolved" -> Color(0xFF4CAF50)
-        "In Progress" -> Color(0xFFFF9800)
-        "Rejected" -> Color(0xFFB00020)
+fun TicketItem(ticket: Map<String, Any>, onClick: () -> Unit) {
+    val status = ticket["status"] as String
+    val color = when(status.lowercase()) {
+        "resolved" -> Color(0xFF4CAF50)
+        "open" -> Color(0xFF2196F3)
         else -> Color.Gray
     }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Column(modifier = Modifier.padding(16.dp).clickable { expanded = !expanded }) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(date, fontSize = 12.sp, color = Color.Gray)
-                }
-                Surface(
-                    color = statusColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(4.dp)
-                ) {
-                    Text(
-                        status, 
-                        color = statusColor, 
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+    
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(2.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(ticket["title"] as String, fontWeight = FontWeight.Bold)
+                Surface(color = color.copy(alpha = 0.1f), shape = RoundedCornerShape(4.dp)) {
+                    Text(status.uppercase(), color = color, modifier = Modifier.padding(4.dp), style = MaterialTheme.typography.labelSmall)
                 }
             }
-            
-            if (expanded) {
-                Divider(modifier = Modifier.padding(vertical = 8.dp))
-                Text("Description:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(description, fontSize = 14.sp, color = Color.Black.copy(alpha = 0.8f))
-                
-                if (resolution.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Resolution Note:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color(0xFF1D3762))
-                    Text(resolution, fontSize = 14.sp, color = Color.Black.copy(alpha = 0.8f))
+            Text(ticket["description"] as String, maxLines = 1, color = Color.Gray)
+            Text((ticket["created_at"] as String).take(10), style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComplaintChatScreen(
+    ticketId: String,
+    repository: SupportRepository,
+    onBack: () -> Unit
+) {
+    var ticket by remember { mutableStateOf<Ticket?>(null) }
+    var messages by remember { mutableStateOf<List<TicketMessage>>(emptyList()) }
+    var newMessage by remember { mutableStateOf("") }
+    var isSending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    
+    // Polling or refresh
+    val refresh = {
+        scope.launch {
+            val result = repository.getTicketDetails(ticketId)
+            if (result.isSuccess) {
+                val data = result.getOrNull()!!
+                ticket = data.first
+                messages = data.second
+            }
+        }
+    }
+    
+    LaunchedEffect(ticketId) { refresh() }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { 
+                    Column {
+                        Text(ticket?.title ?: "Loading...", style = MaterialTheme.typography.titleMedium)
+                        Text(ticket?.status ?: "", style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+                actions = {
+                    // Admin Status Actions (Simplified: Just Toggle Resolved/Open)
+                    if (ticket != null) {
+                        if (ticket!!.status == "open") {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    repository.updateTicketStatus(ticketId, "resolved")
+                                    refresh()
+                                }
+                            }) { Text("Resolve") }
+                        } else {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    repository.updateTicketStatus(ticketId, "open")
+                                    refresh()
+                                }
+                            }) { Text("Reopen") }
+                        }
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = newMessage,
+                    onValueChange = { newMessage = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Type a message...") }
+                )
+                IconButton(
+                    onClick = {
+                        if (newMessage.isNotBlank()) {
+                            isSending = true
+                            scope.launch {
+                                repository.postMessage(ticketId, newMessage)
+                                newMessage = ""
+                                isSending = false
+                                refresh()
+                            }
+                        }
+                    },
+                    enabled = newMessage.isNotBlank() && !isSending
+                ) {
+                    if (isSending) CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    else Icon(Icons.AutoMirrored.Filled.Send, null)
+                }
+            }
+        }
+    ) { padding ->
+        LazyColumn(
+             modifier = Modifier.padding(padding).padding(16.dp).fillMaxSize(),
+             verticalArrangement = Arrangement.spacedBy(16.dp),
+             reverseLayout = true // Chat style
+        ) {
+            items(messages.reversed()) { msg ->
+                ChatBubble(msg)
+            }
+            item { 
+                if (ticket != null) {
+                    Text(
+                        "Ticket Created: ${ticket!!.description}", 
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+fun ChatBubble(msg: TicketMessage) {
+    val isMe = !msg.is_admin // Assumption: If I am student, admin is 'other'. If I am admin, this logic needs work.
+    // Ideally we key off 'currentUserId'. For now, assuming distinct separation.
+    // Actually, backend 'is_admin' field tells us who sent it.
+    // If we are logged in as Admin, 'is_admin=true' means "Me".
+    // If we are logged in as Student, 'is_admin=true' means "Other".
+    // This is tricky without knowing current user role in UI.
+    // Let's rely on Sender Name vs "Me"? Or just right/left alignment based on context.
+    
+    // Better Approach: Just show name.
+    
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (msg.is_admin) Alignment.Start else Alignment.End // Admin left, Student right? Or generic.
+    ) {
+         Surface(
+             color = if (msg.is_admin) Color(0xFFE0E0E0) else Color(0xFFBBDEFB),
+             shape = RoundedCornerShape(8.dp)
+         ) {
+             Column(modifier = Modifier.padding(8.dp)) {
+                 Text(msg.sender_name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                 Text(msg.message)
+                 Text(msg.created_at.take(16).replace("T", " "), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+             }
+         }
+    }
+}
+
+@Composable
+fun CreateTicketDialog(
+    repository: SupportRepository,
+    onDismiss: () -> Unit,
+    onSuccess: () -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var desc by remember { mutableStateOf("") }
+    var cat by remember { mutableStateOf("Academic") }
+    val scope = rememberCoroutineScope()
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New Ticket") },
+        text = {
+            Column {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
+                OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
+                // Category simplified
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                scope.launch {
+                    repository.createSupportTicket(title, desc, cat, "medium")
+                    onSuccess()
+                    onDismiss()
+                }
+            }) { Text("Submit") }
+        }
+    )
 }

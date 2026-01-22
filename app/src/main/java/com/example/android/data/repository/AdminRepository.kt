@@ -14,6 +14,19 @@ class AdminRepository(context: Context? = null) {
         NetworkModule.apiInstance ?: throw IllegalStateException("API not initialized. Call StudentRepository.init(context)")
     }
 
+    suspend fun getSystemStats(): Result<com.example.android.data.model.AdminStats> {
+        return try {
+            val response = api.getAdminStats()
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                Result.failure(Exception("Failed to fetch stats"))
+            }
+        } catch (e: Exception) {
+             Result.failure(e)
+        }
+    }
+
     suspend fun createSemester(name: String, startDate: String, endDate: String): Result<String> = Result.success("stub_id")
     suspend fun getSemesters(): List<Map<String, Any>> = emptyList()
     suspend fun endSemester(semesterId: String): Result<Unit> = Result.success(Unit)
@@ -35,6 +48,19 @@ class AdminRepository(context: Context? = null) {
     suspend fun searchUser(query: String): com.example.android.data.model.User? {
         // Mock implementation
         return null
+    }
+
+    suspend fun createUser(fullName: String, email: String, role: com.example.android.data.model.UserRole, regNumber: String?): Result<Unit> {
+        return try {
+            val response = api.createUser(com.example.android.data.model.CreateUserRequest(fullName, email, role.name, regNumber))
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Failed to create user: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     suspend fun getUserProfile(type: String): com.example.android.data.model.User? {

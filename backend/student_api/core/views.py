@@ -5,8 +5,10 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from student_api.auth_service import AuthService
 from student_api.core.models import *
 from .serializers import *
+from .serializers_voting import *
 import logging
 from django.shortcuts import get_object_or_404
+from django.db.models import Count
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +40,92 @@ def login_view(request):
         return Response(response_data)
     except Exception as e:
         logger.exception("Login Error")
+        return Response({"detail": str(e)}, status=500)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def create_user(request):
+    """
+    Admin endpoint to create users (Student/Staff/Admin).
+    """
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    data = request.data
+    email = data.get('email')
+    password = data.get('password', 'password123') # Default password
+    full_name = data.get('full_name')
+    role_name = data.get('role', 'student').lower()
+    reg_number = data.get('reg_number')
+    
+    if not email or not full_name:
+        return Response({"detail": "Email and Full Name are required"}, status=400)
+        
+    if User.objects.filter(email=email).exists():
+        return Response({"detail": "User with this email already exists"}, status=400)
+        
+    try:
+        # 1. Create User
+        user = User.objects.create_user(email=email, password=password)
+        # Split name (heuristic)
+        names = full_name.split(' ', 1)
+        user.first_name = names[0]
+        user.last_name = names[1] if len(names) > 1 else ''
+        
+        # 2. Assign Role and Permissions
+        if role_name == 'admin':
+            user.is_staff = True
+            user.is_superuser = True
+        elif role_name == 'staff':
+            user.is_staff = True
+        
+        user.save()
+        
+        # Create Role entry if it doesn't exist (optional based on your schema, but good for consistency)
+        role_obj, _ = Role.objects.get_or_create(name=role_name)
+        UserRole.objects.create(user=user, role=role_obj)
+        
+        # 3. Create Profile
+        if role_name == 'student':
+            if not reg_number:
+                # Generate dummy if not provided
+                import random
+                reg_number = f"KCA/{random.randint(1000,9999)}/2026"
+                
+            # Assign default program if not specified (for simplicity in this iteration)
+            program = Program.objects.first()
+            if not program:
+                 # Create a dummy program if none exists
+                 faculty, _ = Faculty.objects.get_or_create(name="FOCIM")
+                 dept, _ = Department.objects.get_or_create(name="Software Engineering", faculty=faculty)
+                 program = Program.objects.create(
+                     department=dept, 
+                     code="BSc.SE", 
+                     name="Bachelor of Science in Software Engineering",
+                     duration_years=4
+                 )
+            
+            Student.objects.create(
+                user=user,
+                admission_number=reg_number,
+                program=program,
+                admission_date=timezone.now().date(),
+                status='active'
+            )
+            
+        return Response({
+            "id": user.id,
+            "email": user.email,
+            "full_name": full_name,
+            "role": role_name,
+            "reg_number": reg_number if role_name == 'student' else None
+        }, status=201)
+        
+    except Exception as e:
+        logger.exception("Create User Error")
+        # Cleanup if possible (transaction atomic ideal, but keeping simple)
+        if 'user' in locals():
+            user.delete()
         return Response({"detail": str(e)}, status=500)
 
 @api_view(["POST"])
@@ -182,7 +270,12 @@ def academics_exam_result(request):
 @permission_classes([IsAuthenticated])
 def support_tickets(request):
     if request.method == "GET":
-        tickets = SupportTicket.objects.filter(user=request.user).order_by('-created_at')
+        # Admin sees all, Student sees own
+        if request.user.is_staff or request.user.is_superuser:
+            tickets = SupportTicket.objects.all().order_by('-created_at')
+        else:
+            tickets = SupportTicket.objects.filter(user=request.user).order_by('-created_at')
+        
         serializer = SupportTicketSerializer(tickets, many=True)
         return Response({"items": serializer.data})
     
@@ -195,8 +288,14 @@ def support_tickets(request):
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
 def support_ticket_detail(request, ticket_id):
-    ticket = get_object_or_404(SupportTicket, id=ticket_id, user=request.user)
+    # Admin can view any ticket
+    if request.user.is_staff or request.user.is_superuser:
+        ticket = get_object_or_404(SupportTicket, id=ticket_id)
+    else:
+        ticket = get_object_or_404(SupportTicket, id=ticket_id, user=request.user)
     
     if request.method == "GET":
         # Return details + messages
@@ -220,6 +319,23 @@ def support_ticket_detail(request, ticket_id):
             message=msg_text
         )
         return Response(TicketMessageSerializer(msg).data, status=201)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def update_ticket_status(request, ticket_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    ticket = get_object_or_404(SupportTicket, id=ticket_id)
+    new_status = request.data.get('status')
+    
+    if not new_status:
+        return Response({"detail": "Status required"}, status=400)
+        
+    ticket.status = new_status
+    ticket.save()
+    
+    return Response(SupportTicketSerializer(ticket).data)
 
 # Stubs
 @api_view(["GET"])
@@ -259,6 +375,106 @@ def academics_clearance(request):
     if not student: 
         return Response({"detail": "No profile"}, status=404)
     
-    # Stub implementation - return empty list for now
+    # stub implementation - return empty list for now
     # TODO: Implement clearance tracking when model is added
     return Response({"items": []})
+
+# --- Voting System APIs ---
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def elections_list(request):
+    if request.method == "GET":
+        # Return all active elections for students, all for admins
+        if request.user.is_staff or request.user.is_superuser:
+            elections = Election.objects.all().order_by('-start_date')
+        else:
+            elections = Election.objects.filter(is_active=True).order_by('-start_date')
+        
+        serializer = ElectionSerializer(elections, many=True, context={'request': request})
+        # Check has_voted manually for efficiency if needed, but serializer method handles it
+        return Response({"items": serializer.data})
+    
+    elif request.method == "POST":
+        if not (request.user.is_staff or request.user.is_superuser):
+            return Response({"detail": "Permission denied"}, status=403)
+        
+        serializer = ElectionSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def add_candidate(request, election_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    election = get_object_or_404(Election, id=election_id)
+    serializer = CandidateSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save(election=election)
+        return Response(serializer.data, status=201)
+    return Response(serializer.errors, status=400)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def cast_vote(request, election_id):
+    student = AuthService.get_student_profile(request.user)
+    if not student:
+        return Response({"detail": "Only students can vote"}, status=403)
+        
+    election = get_object_or_404(Election, id=election_id)
+    if not election.is_active:
+         return Response({"detail": "Election is closed"}, status=400)
+         
+    candidate_id = request.data.get('candidate_id')
+    candidate = get_object_or_404(Candidate, id=candidate_id, election=election)
+    
+    # Check if already voted
+    if Vote.objects.filter(election=election, student=student).exists():
+        return Response({"detail": "You have already voted in this election"}, status=400)
+        
+    Vote.objects.create(election=election, candidate=candidate, student=student)
+    return Response({"detail": "Vote cast successfully"}, status=201)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def election_results(request, election_id):
+    election = get_object_or_404(Election, id=election_id)
+    candidates = election.candidates.all()
+    
+    # Annotate with vote count
+    candidates = candidates.annotate(vote_count=Count('votes')).order_by('-vote_count')
+    
+    serializer = CandidateSerializer(candidates, many=True)
+    return Response({"results": serializer.data})
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def admin_stats(request):
+    """
+    Returns system overview statistics for the admin dashboard.
+    """
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    try:
+        total_users = User.objects.count()
+        students = Student.objects.count()
+        staff = User.objects.filter(is_staff=True).count()
+        active_elections = Election.objects.filter(is_active=True).count()
+        pending_tickets = SupportTicket.objects.filter(status='open').count()
+        
+        return Response({
+            "total_users": total_users,
+            "students": students,
+            "staff": staff,
+            "active_elections": active_elections,
+            "pending_tickets": pending_tickets,
+            "db_status": "Healthy"
+        })
+    except Exception as e:
+        logger.exception("Stats Error")
+        return Response({"detail": str(e)}, status=500)

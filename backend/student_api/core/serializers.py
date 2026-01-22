@@ -111,14 +111,17 @@ class SupportTicketSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'status', 'created_at']
 
 class TicketMessageSerializer(serializers.ModelSerializer):
-    sender_name = serializers.SerializerMethodField()
+    is_admin = serializers.SerializerMethodField()
     
     class Meta:
         model = TicketMessage
-        fields = ['id', 'sender_name', 'message', 'created_at']
+        fields = ['id', 'sender_name', 'is_admin', 'message', 'created_at']
         
     def get_sender_name(self, obj):
         return f"{obj.sender.first_name} {obj.sender.last_name}"
+
+    def get_is_admin(self, obj):
+        return obj.sender.is_staff or obj.sender.is_superuser
 
 class PaymentSerializer(serializers.ModelSerializer):
     receipt_no = serializers.CharField(source='reference')

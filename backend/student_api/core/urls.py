@@ -3,6 +3,7 @@ from . import views
 
 urlpatterns = [
     path("auth/login", views.login_view),
+    path("auth/register", views.create_user), # Admin Only
     path("auth/impersonate", views.impersonate_user),
     path("profile/me", views.profile_me),
     
@@ -19,6 +20,7 @@ urlpatterns = [
     # Support
     path("support/tickets", views.support_tickets),
     path("support/tickets/<int:ticket_id>", views.support_ticket_detail),
+    path("support/tickets/<int:ticket_id>/status", views.update_ticket_status),
     
     # VC - Fixed endpoint to match frontend expectation
     path("virtual/zoom-rooms", views.vc_zoom_rooms),
@@ -27,4 +29,13 @@ urlpatterns = [
     path("academics/exam-audit", views.academics_exam_audit),
     path("academics/academic-leave", views.academics_academic_leave),
     path("academics/clearance", views.academics_clearance),
+    
+    # Voting
+    path("voting/elections", views.elections_list),
+    path("voting/elections/<int:election_id>/candidates", views.add_candidate),
+    path("voting/elections/<int:election_id>/vote", views.cast_vote),
+    path("voting/elections/<int:election_id>/results", views.election_results),
+    
+    # Admin Stats
+    path("admin/stats", views.admin_stats),
 ]
