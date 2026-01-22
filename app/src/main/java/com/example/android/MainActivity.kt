@@ -107,7 +107,25 @@ class MainActivity : ComponentActivity() {
                 
                 // Check if user is already logged in
                 LaunchedEffect(Unit) {
-                    isAuthenticated = authRepository.isLoggedIn()
+                    val loggedIn = authRepository.isLoggedIn()
+                    if (loggedIn) {
+                        isAuthenticated = true // Optimistic update
+                        authRepository.getProfile().onSuccess { p ->
+                             initialUser = User(
+                                id = p.id,
+                                email = p.email,
+                                firstName = p.full_name.split(" ").firstOrNull() ?: "",
+                                lastName = p.full_name.split(" ").drop(1).joinToString(" "),
+                                role = UserRole.fromString(p.role),
+                                regNumber = p.admission_no,
+                                course = p.course
+                            )
+                        }.onFailure {
+                            // If profile fetch fails (e.g. token expired), logout
+                            authRepository.logout()
+                            isAuthenticated = false
+                        }
+                    }
                 }
                 
                 if (!isAuthenticated) {
@@ -159,6 +177,34 @@ class MainActivity : ComponentActivity() {
                                 isAuthenticated = false
                                 initialUser = null
                             }
+                        },
+                        onImpersonate = { targetEmail ->
+                            lifecycleScope.launch {
+                                authRepository.impersonateUser(targetEmail)
+                                    .onSuccess { result ->
+                                        // result.first is token, second is profile
+                                        // Update state with new user
+                                        result.second?.let { p ->
+                                            initialUser = User(
+                                                id = p.id,
+                                                email = p.email,
+                                                firstName = p.full_name.split(" ").firstOrNull() ?: "",
+                                                lastName = p.full_name.split(" ").drop(1).joinToString(" "),
+                                                role = UserRole.fromString(p.role),
+                                                regNumber = p.admission_no,
+                                                course = p.course
+                                            )
+                                            // Reset Navigation to Home (now as the new user)
+                                            navController.navigate(Routes.HOME) {
+                                                popUpTo(0) { inclusive = true }
+                                            }
+                                        }
+                                    }
+                                    .onFailure { e ->
+                                        android.util.Log.e("Impersonate", "Failed", e)
+                                        // Optional: Show toast or snackbar
+                                    }
+                            }
                         }
                     )
                 }
@@ -172,20 +218,45 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser: User? = null, onLogout: () -> Unit) {
+private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser: User? = null, onLogout: () -> Unit, onImpersonate: (String) -> Unit) {
+    // Show loading if user data is missing but expected (handled by parent logic, but good to check)
+    if (initialUser == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(color = Color(0xFF1D3762))
+        }
+        return
+    }
+    
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val items = listOf(
-        "Home" to Routes.HOME,
-        "Profile" to Routes.PROFILE,
-        "Academics" to Routes.ACADEMICS,
-        "Finance" to Routes.FINANCE,
-        "Virtual Campus" to Routes.VIRTUAL_CAMPUS,
-        "Library" to Routes.LIBRARY,
-        "Complaints" to Routes.COMPLAINTS,
-
-        "Voting System" to Routes.VOTING
-    )
+    
+    // Dynamic Menu Items based on Role
+    val role = initialUser?.role ?: UserRole.STUDENT
+    val items = when (role) {
+        UserRole.ADMIN -> listOf(
+            "Admin Console" to Routes.HOME,
+            "Profile" to Routes.PROFILE,
+            "Library" to Routes.LIBRARY,
+            "Complaints" to Routes.COMPLAINTS
+        )
+        UserRole.STAFF -> listOf(
+            "Home" to Routes.HOME,
+            "Profile" to Routes.PROFILE,
+            "My Courses" to "staff_courses", // Direct route to staff courses
+            "Library" to Routes.LIBRARY,
+            "Complaints" to Routes.COMPLAINTS
+        )
+        else -> listOf( // Student and others
+            "Home" to Routes.HOME,
+            "Profile" to Routes.PROFILE,
+            "Academics" to Routes.ACADEMICS,
+            "Finance" to Routes.FINANCE,
+            "Virtual Campus" to Routes.VIRTUAL_CAMPUS,
+            "Library" to Routes.LIBRARY,
+            "Complaints" to Routes.COMPLAINTS,
+            "Voting System" to Routes.VOTING
+        )
+    }
 
     var isChatOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -246,6 +317,7 @@ private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser:
                     navController = navController,
                     initialUser = initialUser,
                     onLogout = onLogout,
+                    onImpersonate = onImpersonate,
                     modifier = Modifier.fillMaxSize().padding(innerPadding)
                 )
                 
@@ -256,9 +328,18 @@ private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser:
 }
 
 @Composable
-private fun AppNavHost(navController: NavHostController, initialUser: User? = null, onLogout: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppNavHost(navController: NavHostController, initialUser: User? = null, onLogout: () -> Unit, onImpersonate: (String) -> Unit, modifier: Modifier = Modifier) {
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
-        composable(Routes.HOME) { HomeScreen(initialUser = initialUser, onLogout = onLogout, onNavigate = { navController.navigate(it) }) }
+        composable(Routes.HOME) { 
+             if (initialUser?.role == UserRole.ADMIN) {
+                 com.example.android.ui.screens.admin.AdminDashboardScreen(
+                     user = initialUser, 
+                     onNavigate = { navController.navigate(it) }
+                 )
+             } else {
+                 HomeScreen(initialUser = initialUser, onLogout = onLogout, onNavigate = { navController.navigate(it) }) 
+             }
+        }
         composable(Routes.PROFILE) { ProfileScreen(onLogout = onLogout) }
         composable(Routes.ACADEMICS) { AcademicsScreen(onNavigate = { navController.navigate(it) }) }
         composable(Routes.FINANCE) { FinanceScreen(onNavigate = { navController.navigate(it) }) }
@@ -394,17 +475,25 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
 
         // Admin Routes (Extended)
          composable("admin_create_user") {
-             com.example.android.ui.screens.admin.AdminUserMgmtScreen(onNavigateBack = { navController.popBackStack() })
+             com.example.android.ui.screens.admin.AdminUserMgmtScreen(
+                 onNavigateBack = { navController.popBackStack() },
+                 onImpersonate = onImpersonate
+             )
          }
          composable("admin_manage_roles") {
-             com.example.android.ui.screens.admin.AdminUserMgmtScreen(onNavigateBack = { navController.popBackStack() })
+             com.example.android.ui.screens.admin.AdminUserMgmtScreen(
+                 onNavigateBack = { navController.popBackStack() },
+                 onImpersonate = onImpersonate
+             )
          }
          composable("admin_create_zoom") {
              com.example.android.ui.screens.admin.AdminZoomMgmtScreen(onNavigateBack = { navController.popBackStack() })
          }
-         composable("admin_audit") { 
-             com.example.android.ui.screens.admin.AdminAuditScreen(onNavigateBack = { navController.popBackStack() }) 
+         composable("admin_create_election") { 
+              SimpleScreen("Create Election (Coming Soon)")
          }
+         // Duplicate admin_audit removed
+
          // Support Routes
          composable("support_tickets") {
              com.example.android.ui.screens.support.SupportTicketScreen(onNavigateBack = { navController.popBackStack() })

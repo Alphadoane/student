@@ -40,6 +40,36 @@ def login_view(request):
         logger.exception("Login Error")
         return Response({"detail": str(e)}, status=500)
 
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def impersonate_user(request):
+    if not request.user.is_superuser:
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    target_email = request.data.get('email')
+    if not target_email:
+        return Response({"detail": "Target email required"}, status=400)
+        
+    try:
+        target_user = User.objects.get(email=target_email)
+        tokens = AuthService.create_jwt_tokens(target_user)
+        
+        # Return same structure as login
+        user_data = None
+        student = AuthService.get_student_profile(target_user)
+        if student:
+            user_data = StudentProfileSerializer(student).data
+        elif target_user.is_staff or target_user.is_superuser:
+            user_data = UserProfileSerializer(target_user).data
+            
+        response_data = tokens
+        if user_data:
+            response_data['user'] = user_data
+            
+        return Response(response_data)
+    except User.DoesNotExist:
+        return Response({"detail": "User not found"}, status=404)
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def profile_me(request):

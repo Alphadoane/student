@@ -39,6 +39,39 @@ class AuthRepository(private val context: Context) {
             Result.failure(Exception(errorMessage))
         }
     }
+
+    suspend fun getProfile(): Result<com.example.android.data.network.ProfileResponse> {
+        return try {
+            val response = api.getProfile()
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                Result.failure(Exception("Failed to fetch profile"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun impersonateUser(email: String): Result<Pair<String, com.example.android.data.network.ProfileResponse?>> {
+         return try {
+            val response = api.impersonate(com.example.android.data.network.ImpersonationRequest(email))
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null) {
+                    // Save NEW access token (overwriting the admin's token)
+                    userPrefs.setAuthToken(body.access)
+                    Result.success(Pair(body.access, body.user))
+                } else {
+                    Result.failure(Exception("Impersonation failed: Empty body"))
+                }
+            } else {
+                Result.failure(Exception("Impersonation failed: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     
     suspend fun logout() {
         userPrefs.setAuthToken(null)

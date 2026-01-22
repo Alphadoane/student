@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun AdminUserMgmtScreen(
     repository: AdminRepository = remember { AdminRepository() },
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onImpersonate: (String) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
@@ -88,6 +89,17 @@ fun AdminUserMgmtScreen(
                         Icon(Icons.Default.LockReset, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Reset Password")
+                    }
+
+                    // Impersonate Button
+                    Button(
+                        onClick = { onImpersonate(searchResult!!.email) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800)) // Orange
+                    ) {
+                        Icon(Icons.Default.Login, null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Login As User")
                     }
                 }
             } else if (searchQuery.isNotBlank() && !isSearching) {

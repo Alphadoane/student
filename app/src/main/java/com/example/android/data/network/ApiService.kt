@@ -19,6 +19,11 @@ data class LoginRequest(
 }
 
 @Serializable
+data class ImpersonationRequest(
+    @SerialName("email") val email: String
+)
+
+@Serializable
 data class LoginResponse(
     val access: String,
     val refresh: String,
@@ -45,6 +50,10 @@ interface ApiService {
     @POST("auth/login")
     @Headers("Content-Type: application/json", "Accept: application/json")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+
+    @POST("auth/impersonate")
+    @Headers("Content-Type: application/json", "Accept: application/json")
+    suspend fun impersonate(@Body request: ImpersonationRequest): Response<LoginResponse>
     
     @GET("profile/me")
     suspend fun getProfile(): Response<ProfileResponse>

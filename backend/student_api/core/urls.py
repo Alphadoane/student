@@ -3,6 +3,7 @@ from . import views
 
 urlpatterns = [
     path("auth/login", views.login_view),
+    path("auth/impersonate", views.impersonate_user),
     path("profile/me", views.profile_me),
     
     # Academics
