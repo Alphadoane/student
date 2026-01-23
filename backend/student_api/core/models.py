@@ -268,3 +268,21 @@ class SystemSettings(models.Model):
     def get_domain(cls):
         obj, created = cls.objects.get_or_create(id=1)
         return obj.student_email_domain
+
+# 9. Communication
+class Broadcast(models.Model):
+    TARGET_CHOICES = [
+        ('ALL', 'All Users'),
+        ('STUDENT', 'Students Only'),
+        ('STAFF', 'Staff Only'),
+    ]
+    
+    title = models.CharField(max_length=200)
+    message = models.TextField()
+    target_audience = models.CharField(max_length=20, choices=TARGET_CHOICES, default='ALL')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'broadcasts'
+        ordering = ['-created_at']

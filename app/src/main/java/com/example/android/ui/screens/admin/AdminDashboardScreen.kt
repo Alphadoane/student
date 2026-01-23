@@ -1,8 +1,6 @@
 package com.example.android.ui.screens.admin
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,8 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.android.data.model.User
 import com.example.android.ui.components.AppScaffold
-import com.example.android.ui.components.DashboardCard
-import com.example.android.ui.components.MenuActionItem
 
 @Composable
 fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
@@ -36,105 +32,174 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Welcome
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFD32F2F)),
-                modifier = Modifier.fillMaxWidth()
+            // Header: System Status & Welcome
+            AdminHeaderSection(user, stats)
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Grid of Services
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize()
             ) {
-                Row(modifier = Modifier.padding(16.dp)) {
-                    Icon(Icons.Default.AdminPanelSettings, null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column {
-                        Text("System Administrator", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Logged in as ${user.firstName}", color = Color.White.copy(alpha = 0.8f))
-                    }
+                // Admission Service
+                item {
+                    ServiceCard(
+                        title = "Admissions",
+                        icon = Icons.Default.PersonAdd,
+                        color = Color(0xFF673AB7),
+                        description = "Review & process new applicants",
+                        onClick = { onNavigate("admin_admissions") }
+                    )
+                }
+
+                // Academic Service
+                item {
+                    ServiceCard(
+                        title = "Academics",
+                        icon = Icons.Default.School,
+                        color = Color(0xFF00695C),
+                        description = "Manage programs & semesters",
+                        onClick = { onNavigate("admin_programs") } // Entry point, can navigate further
+                    )
+                }
+
+                // Finance Service
+                item {
+                    ServiceCard(
+                        title = "Finance",
+                        icon = Icons.Default.AttachMoney,
+                        color = Color(0xFF2E7D32),
+                        description = "Verify payments & audits",
+                        onClick = { onNavigate("admin_finance") }
+                    )
+                }
+
+                // User Management Service
+                item {
+                    ServiceCard(
+                        title = "Users & Roles",
+                        icon = Icons.Default.ManageAccounts,
+                        color = Color(0xFFC62828),
+                        description = "Create users, manage access",
+                        onClick = { onNavigate("admin_create_user") }
+                    )
+                }
+
+                // Communication Service
+                item {
+                    ServiceCard(
+                        title = "Broadcasts",
+                        icon = Icons.Default.Campaign,
+                        color = Color(0xFFE91E63),
+                        description = "Send system-wide alerts",
+                        onClick = { onNavigate("admin_broadcast") }
+                    )
+                }
+
+                // Virtual Campus Service
+                item {
+                    ServiceCard(
+                        title = "Virtual Campus",
+                        icon = Icons.Default.VideoSettings,
+                        color = Color(0xFF1565C0),
+                        description = "Zoom rooms & scheduling",
+                        onClick = { onNavigate("admin_create_zoom") }
+                    )
+                }
+
+                // Election Service
+                item {
+                    ServiceCard(
+                        title = "Elections",
+                        icon = Icons.Default.HowToVote,
+                        color = Color(0xFFE65100),
+                        description = "Manage voting events",
+                        onClick = { onNavigate("admin_create_election") }
+                    )
+                }
+
+                // Support & Audit Service
+                item {
+                    ServiceCard(
+                        title = "Audit & Support",
+                        icon = Icons.Default.Assignment,
+                        color = Color(0xFF455A64),
+                        description = "System logs & complaints",
+                        onClick = { onNavigate("admin_audit") }
+                    )
                 }
             }
+        }
+    }
+}
 
-            // Academic Administration
-            DashboardCard(title = "Academic Administration", icon = Icons.Default.School, color = Color(0xFF00695C)) {
-                MenuActionItem(icon = Icons.Default.DateRange, label = "Manage Semesters") {
-                    onNavigate("admin_semesters")
-                }
-                MenuActionItem(icon = Icons.Default.Book, label = "Manage Programmes") {
-                    onNavigate("admin_programs")
-                }
-            }
-
-            // Communication Hub
-            DashboardCard(title = "Communication Hub", icon = Icons.Default.Campaign, color = Color(0xFFE91E63)) {
-                MenuActionItem(icon = Icons.Default.Send, label = "Send Broadcast Alert") {
-                    onNavigate("admin_broadcast")
-                }
-            }
-
-            // Admission Console
-            DashboardCard(title = "Admission Console", icon = Icons.Default.PersonAdd, color = Color(0xFF673AB7)) {
-                MenuActionItem(icon = Icons.Default.ListAlt, label = "Review Applications") {
-                    onNavigate("admin_admissions")
-                }
-            }
-
-            // User Management
-            DashboardCard(title = "User Management", icon = Icons.Default.ManageAccounts, color = Color(0xFFC62828)) {
-                MenuActionItem(icon = Icons.Default.PersonAdd, label = "Create User") {
-                    onNavigate("admin_create_user")
-                }
-                MenuActionItem(icon = Icons.Default.Edit, label = "Manage Roles") {
-                     onNavigate("admin_manage_roles")
-                }
-                MenuActionItem(icon = Icons.Default.Block, label = "Suspend Account")
-            }
-
-            // Virtual Campus Management
-            DashboardCard(title = "Virtual Campus Mgr", icon = Icons.Default.VideoSettings, color = Color(0xFF1565C0)) {
-                MenuActionItem(icon = Icons.Default.Add, label = "Schedule Zoom Class") {
-                    onNavigate("admin_create_zoom")
-                }
-                MenuActionItem(icon = Icons.Default.List, label = "View Active Rooms") {
-                     onNavigate("vc_zoom_rooms")
-                }
-            }
-
-            // Support & Oversight
-            DashboardCard(title = "Support Oversight", icon = Icons.Default.SupportAgent, color = Color(0xFFEF6C00)) {
-                MenuActionItem(icon = Icons.Default.ReportProblem, label = "View Complaints") {
-                     onNavigate("complaints") // Admin view of complaints
-                }
-                MenuActionItem(icon = Icons.Default.History, label = "System Audit Logs") {
-                    onNavigate("admin_audit")
-                }
-            }
-
-            // Election Control
-            DashboardCard(title = "Election Control", icon = Icons.Default.HowToVote, color = Color(0xFFE65100)) {
-                MenuActionItem(icon = Icons.Default.Add, label = "Create Election") {
-                     onNavigate("admin_create_election")
-                }
-                MenuActionItem(icon = Icons.Default.BarChart, label = "View Live Results") {
-                     onNavigate("voting")
+@Composable
+fun AdminHeaderSection(user: User, stats: com.example.android.data.model.AdminStats?) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Icon(Icons.Default.AdminPanelSettings, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text("System Administrator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Logged in as ${user.firstName}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             
-            // System Stats (Real)
-            DashboardCard(title = "System Overview", icon = Icons.Default.Dns, color = Color(0xFF455A64)) {
-                if (stats != null) {
-                    Text("Total Users: ${stats!!.totalUsers}")
-                    Text(" - Students: ${stats!!.students}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
-                    Text(" - Staff: ${stats!!.staff}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
-                    Divider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Active Elections: ${stats!!.activeElections}")
-                    Text("Pending Tickets: ${stats!!.pendingTickets}")
-                    Text("Pending Admissions: ${stats!!.pendingAdmissions}")
-                    Divider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Database Status: ${stats!!.dbStatus}", color = Color.Green)
-                } else {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
+            if (stats != null) {
+                Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                     StatusChip(label = "Users", value = stats.totalUsers.toString())
+                     StatusChip(label = "Pending", value = stats.pendingAdmissions.toString())
+                     StatusChip(label = "DB", value = stats.dbStatus, isGood = stats.dbStatus == "Connected")
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun StatusChip(label: String, value: String, isGood: Boolean = true) {
+    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (isGood) MaterialTheme.colorScheme.onPrimaryContainer else Color.Red)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+    }
+}
+
+@Composable
+fun ServiceCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, description: String, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f)),
+        modifier = Modifier.fillMaxWidth().height(160.dp), // Fixed height for grid
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+        ) {
+            Icon(icon, null, tint = color, modifier = Modifier.size(40.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                description, 
+                style = MaterialTheme.typography.bodySmall, 
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
         }
     }
 }

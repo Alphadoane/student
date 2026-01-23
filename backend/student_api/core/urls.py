@@ -38,4 +38,7 @@ urlpatterns = [
     
     # Admin Stats
     path("admin/stats", views.admin_stats),
+    
+    # Broadcasts
+    path("admin/broadcast/send", views.send_broadcast),
 ]

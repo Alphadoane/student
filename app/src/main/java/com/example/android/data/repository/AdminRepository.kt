@@ -67,4 +67,17 @@ class AdminRepository(context: Context? = null) {
         // Mock implementation
         return com.example.android.data.model.User(id="staff1", email="staff@example.com", firstName="Staff", lastName="Member", role=com.example.android.data.model.UserRole.STAFF)
     }
+
+    suspend fun sendBroadcast(title: String, message: String, targetAudience: String): Result<Unit> {
+        return try {
+            val response = api.sendBroadcast(com.example.android.data.network.BroadcastRequest(title, message, targetAudience))
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Failed to send broadcast: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

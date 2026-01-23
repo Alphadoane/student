@@ -66,6 +66,9 @@ interface ApiService {
     @GET("admin/stats")
     suspend fun getAdminStats(): Response<com.example.android.data.model.AdminStats>
 
+    @POST("admin/broadcast/send")
+    suspend fun sendBroadcast(@Body request: BroadcastRequest): Response<Unit>
+
     @POST("auth/register")
     suspend fun createUser(@Body request: com.example.android.data.model.CreateUserRequest): Response<com.example.android.data.model.CreateUserResponse>
 
@@ -354,3 +357,10 @@ interface ApiService {
         @retrofit2.http.Part("document_type") type: okhttp3.RequestBody
     ): Response<com.example.android.data.model.AdmissionDocument>
 }
+
+@Serializable
+data class BroadcastRequest(
+    val title: String,
+    val message: String,
+    val target_audience: String
+)

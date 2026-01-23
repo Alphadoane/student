@@ -478,9 +478,33 @@ def admin_stats(request):
             "staff": staff,
             "active_elections": active_elections,
             "pending_tickets": pending_tickets,
-            "pending_admissions": pending_admissions,
             "db_status": "Healthy"
         })
     except Exception as e:
         logger.exception("Stats Error")
+        return Response({"detail": str(e)}, status=500)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def send_broadcast(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    title = request.data.get('title')
+    message = request.data.get('message')
+    target_audience = request.data.get('target_audience', 'ALL')
+    
+    if not title or not message:
+        return Response({"detail": "Title and Message are required"}, status=400)
+        
+    try:
+        Broadcast.objects.create(
+            sender=request.user,
+            title=title,
+            message=message,
+            target_audience=target_audience
+        )
+        return Response({"detail": "Broadcast sent successfully"}, status=201)
+    except Exception as e:
+        logger.exception("Broadcast Error")
         return Response({"detail": str(e)}, status=500)

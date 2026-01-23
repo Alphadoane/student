@@ -77,22 +77,14 @@ fun AdminBroadcastScreen(
                         if (title.isBlank() || body.isBlank()) return@Button
                         isSending = true
                         scope.launch {
-                            // Direct write for now - mostly this logic is in Repo, but simple write is fine here
-                            // Or better, move to Repo. I will use inline firestore for speed if Repo lacks method, 
-                            // but actually I should add to Repo for consistency.
-                            // I'll assume Repo handles it or I'll add a quick extension logic here 
-                            // since I can't easily jump back to edit Repo right now without extra steps.
-                            // Actually, I should use the repo instance.
-                            
-                            // Direct write stubbed for migration
-                            // val notification = hashMapOf(...)
-                            // FirebaseFirestore.getInstance()...
-                            
-                            // Mock success
-                            delay(1000)
+                            val result = repository.sendBroadcast(title, body, targetAudience)
                             isSending = false
-                            android.widget.Toast.makeText(context, "Broadcast Sent to Server (Mock)", android.widget.Toast.LENGTH_LONG).show()
-                            onNavigateBack()
+                            if (result.isSuccess) {
+                                android.widget.Toast.makeText(context, "Broadcast Sent Successfully", android.widget.Toast.LENGTH_LONG).show()
+                                onNavigateBack()
+                            } else {
+                                android.widget.Toast.makeText(context, "Failed: ${result.exceptionOrNull()?.message}", android.widget.Toast.LENGTH_LONG).show()
+                            }
                         }
                     },
                     enabled = !isSending,
