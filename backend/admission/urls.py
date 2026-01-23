@@ -5,6 +5,7 @@ urlpatterns = [
     path("programs", views.get_programs),
     path("apply", views.apply_admission),
     path("upload/<path:application_id>", views.upload_document),
+    path("submit/<path:application_id>", views.submit_application),
     path("status", views.check_status),
     
     # Admin

@@ -256,3 +256,15 @@ class Vote(models.Model):
     class Meta:
         db_table = 'votes'
         unique_together = ('election', 'student') # One student, one vote per election
+
+class SystemSettings(models.Model):
+    student_email_domain = models.CharField(max_length=100, default='kcau.ac.ke')
+    
+    class Meta:
+        db_table = 'system_settings'
+        verbose_name_plural = 'System Settings'
+        
+    @classmethod
+    def get_domain(cls):
+        obj, created = cls.objects.get_or_create(id=1)
+        return obj.student_email_domain

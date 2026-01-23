@@ -24,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -364,51 +366,72 @@ fun LoginScreen(
 @Composable
 fun TrackApplicationDialog(onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    var result by remember {
-        mutableStateOf<com.example.android.data.model.AdmissionApplication?>(
-            null
-        )
-    }
+    var result by remember { mutableStateOf<com.example.android.data.model.AdmissionApplication?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
+    var showCredentials by remember { mutableStateOf(false) } // State for 3rd instance
+    
     val repository = remember { com.example.android.data.repository.AdmissionRepository() }
     val scope = rememberCoroutineScope()
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Track Application") },
+        title = { 
+            Text(if (showCredentials) "Student Credentials" else "Track Application") 
+        },
         text = {
             Column {
-                if (result == null) {
+                if (showCredentials && result != null) {
+                    // Step 3: Credentials View
+                    Text("Congratulations! You are enrolled.", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Reg. Number:", style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
+                    Text(result!!.student_reg_number ?: "Pending generation", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Student Email:", style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
+                    Text(result!!.email ?: "Pending", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Default Password:", style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
+                    Text(result!!.credential_password ?: "N/A", fontWeight = FontWeight.Bold)
+                    
+                    Spacer(Modifier.height(16.dp))
+                    Text("Please save these details to sign in.", fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 12.sp)
+
+                } else if (result == null) {
+                    // Step 1: Input
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
                         label = { Text("Enter National ID or App ID") },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (error != null) Text(error!!, color = Color.Red)
-                    if (isLoading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                    if (error != null) Text(error!!, color = Color.Red, modifier = Modifier.padding(top=8.dp))
+                    if (isLoading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(top=8.dp))
                 } else {
-                    Text("Name: ${result!!.first_name} ${result!!.last_name}")
+                    // Step 2: Status View
+                    Text("Applicant Name:", style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
+                    Text("${result!!.first_name} ${result!!.last_name}", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Current Status:", style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
                     Text(
-                        "Phase: ${result!!.current_phase}",
+                        result!!.current_phase,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Blue
+                        color = if(result!!.current_phase == "ENROLLED") Color(0xFF2E7D32) else Color.Blue,
+                        fontSize = 18.sp
                     )
+                    
                     if (result!!.current_phase == "REJECTED" && !result!!.rejection_reason.isNullOrBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Rejection Reason:",
-                            color = Color.Red,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text("Rejection Reason:", color = Color.Red, fontWeight = FontWeight.Bold)
                         Text(result!!.rejection_reason!!, color = Color.Red)
                     }
                 }
             }
         },
         confirmButton = {
-            if (result == null) {
+            if (showCredentials) {
+                Button(onClick = onDismiss) { Text("Close") }
+            } else if (result == null) {
                 Button(onClick = {
                     scope.launch {
                         isLoading = true
@@ -417,17 +440,29 @@ fun TrackApplicationDialog(onDismiss: () -> Unit) {
                         if (res.isSuccess) {
                             result = res.getOrNull()
                         } else {
-                            error = "Not Found"
+                            error = "Application not found"
                         }
                         isLoading = false
                     }
-                }) { Text("Check") }
+                }) { Text("Check Status") }
             } else {
-                Button(onClick = onDismiss) { Text("Close") }
+                Row {
+                   if (result!!.current_phase == "ENROLLED") {
+                       Button(onClick = { showCredentials = true }) { Text("View Credentials") }
+                       Spacer(Modifier.width(8.dp))
+                   }
+                   Button(onClick = onDismiss) { Text("Close") }
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            if (showCredentials) {
+                TextButton(onClick = { showCredentials = false }) { Text("Back") }
+            } else if (result != null) {
+                TextButton(onClick = { result = null; query = "" }) { Text("Check Another") }
+            } else {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
         }
     )
 }

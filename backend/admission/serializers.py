@@ -16,6 +16,7 @@ class AdmissionDocumentSerializer(serializers.ModelSerializer):
 class AdmissionApplicationSerializer(serializers.ModelSerializer):
     documents = AdmissionDocumentSerializer(many=True, read_only=True)
     program_name = serializers.CharField(source='program_choice.name', read_only=True)
+    missing_documents = serializers.ListField(read_only=True)
     
     class Meta:
         model = AdmissionApplication
@@ -29,6 +30,18 @@ class AdmissionApplicationSerializer(serializers.ModelSerializer):
         return value
 
 class ApplicationStatusSerializer(serializers.ModelSerializer):
+    documents = AdmissionDocumentSerializer(many=True, read_only=True)
+    missing_documents = serializers.ListField(read_only=True)
+    credential_password = serializers.CharField(source='national_id', read_only=True)
+    student_reg_number = serializers.SerializerMethodField()
+    
     class Meta:
         model = AdmissionApplication
-        fields = ['application_id', 'first_name', 'current_phase', 'application_date']
+        fields = ['application_id', 'first_name', 'current_phase', 'application_date', 'documents', 'missing_documents', 'email', 'credential_password', 'student_reg_number']
+
+    def get_student_reg_number(self, obj):
+        if obj.current_phase == 'ENROLLED' and obj.email:
+             from student_api.core.models import Student
+             student = Student.objects.filter(user__email=obj.email).first()
+             return student.admission_number if student else None
+        return None

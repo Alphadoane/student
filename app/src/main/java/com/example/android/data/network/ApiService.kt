@@ -342,4 +342,15 @@ interface ApiService {
 
     @POST("admission/phase/{id}")
     suspend fun updatePhase(@Path("id") id: String, @Body body: Map<String, String>): Response<com.example.android.data.model.AdmissionApplication>
+
+    @POST("admission/submit/{id}")
+    suspend fun submitApplication(@Path("id") id: String): Response<Map<String, String>>
+
+    @retrofit2.http.Multipart
+    @POST("admission/upload/{id}")
+    suspend fun uploadDocument(
+        @Path("id") id: String,
+        @retrofit2.http.Part file: okhttp3.MultipartBody.Part,
+        @retrofit2.http.Part("document_type") type: okhttp3.RequestBody
+    ): Response<com.example.android.data.model.AdmissionDocument>
 }

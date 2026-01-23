@@ -22,7 +22,11 @@ data class AdmissionApplication(
     val current_phase: String = "APPLIED",
     val tracking_id: String = "", // Keeping for compat
     val documents: List<AdmissionDocument> = emptyList(),
-    val rejection_reason: String? = null
+    val missing_documents: List<String> = emptyList(),
+    val rejection_reason: String? = null,
+    val email: String? = null,
+    val credential_password: String? = null,
+    val student_reg_number: String? = null
 )
 
 @Serializable
@@ -39,7 +43,6 @@ data class ApplyRequest(
     val first_name: String,
     val last_name: String,
     val national_id: String,
-    val email: String,
     val mean_grade: String,
     val program_choice: Int = 1, // Defaulting ID for now until we have fetching
     val intake: String = "SEPT-2026",

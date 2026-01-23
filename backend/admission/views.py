@@ -44,9 +44,9 @@ def apply_admission(request):
 @parser_classes([MultiPartParser, FormParser])
 def upload_document(request, application_id):
     """
-    Upload documents for a specific application UUID.
+    Upload documents for a specific application ID (e.g. APP/...)
     """
-    app = get_object_or_404(AdmissionApplication, id=application_id)
+    app = get_object_or_404(AdmissionApplication, application_id=application_id)
     
     # Check if files are attached
     if 'file' not in request.FILES:
@@ -66,6 +66,23 @@ def upload_document(request, application_id):
     except Exception as e:
         logger.error(f"Upload failed: {e}")
         return Response({"detail": str(e)}, status=500)
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def submit_application(request, application_id):
+    """
+    Finalize submission (change phase to APPLIED). Public access.
+    """
+    app = get_object_or_404(AdmissionApplication, application_id=application_id)
+    
+    # Optional: Check if documents are uploaded
+    if not app.documents.exists():
+         return Response({"detail": "Please upload documents first"}, status=400)
+         
+    app.current_phase = AdmissionApplication.PHASE_APPLIED
+    app.save()
+    
+    return Response({"message": "Application submitted successfully", "status": "APPLIED"})
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
@@ -96,7 +113,7 @@ def get_applications(request):
     if phase:
         apps = AdmissionApplication.objects.filter(current_phase=phase)
     else:
-        apps = AdmissionApplication.objects.all()
+        apps = AdmissionApplication.objects.exclude(current_phase=AdmissionApplication.PHASE_DRAFT)
         
     return Response(AdmissionApplicationSerializer(apps, many=True).data)
 
@@ -175,31 +192,39 @@ def enroll_student(request, application_id):
     if app.current_phase != AdmissionApplication.PHASE_OFFERED:
          return Response({"detail": "Applicant must be in OFFERED phase to enroll"}, status=400)
 
-    # 1. Create or Get User Identity
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
-    
     try:
-        user = User.objects.filter(email=app.email).first()
-        temp_password = app.national_id
+        # 1. Generate Registration Number first
+        import random
+        # Format: CODE/RAND/YEAR e.g., BSC/1234/2026
+        reg_number = f"{app.program_choice.code}/{random.randint(1000,9999)}/{app.intake.split('-')[-1]}"
+        
+        # 2. Generate Email
+        from student_api.core.models import SystemSettings
+        domain = SystemSettings.get_domain()
+        # Sanitize reg number for email local part: BSC/1234/2026 -> bsc-1234-2026
+        local_part = reg_number.replace('/', '-').lower()
+        generated_email = f"{local_part}@{domain}"
+        
+        # 3. Create or Get User Identity
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+    
+        user = User.objects.filter(email=generated_email).first()
+        temp_password = app.national_id 
+        # Note: Password is ID Number as per requirements
 
         if not user:
             # Create new user
-            user = User.objects.create_user(email=app.email, password=temp_password)
+            user = User.objects.create_user(email=generated_email, password=temp_password)
             user.first_name = app.first_name
             user.last_name = app.last_name
             user.save()
         else:
-            # User exists, check if already student
+            # Should not happen in ideal flow if Reg No is unique, but handle existing
             if hasattr(user, 'student_profile'):
-                 return Response({"detail": "User is already enrolled as a student"}, status=400)
-            # Proceed to link
-            
-        # 2. Generate Registration Number
-        import random
-        reg_number = f"{app.program_choice.code}/{random.randint(1000,9999)}/{app.intake.split('-')[-1]}"
-        
-        # 3. Create Institutional Profile (Student)
+                 return Response({"detail": "User already exists and is enrolled"}, status=400)
+
+        # 4. Create Institutional Profile (Student)
         from student_api.core.models import Student
         
         Student.objects.create(
@@ -210,14 +235,15 @@ def enroll_student(request, application_id):
             status='active'
         )
         
-        # 4. Finalize Application
+        # 5. Finalize Application
         app.current_phase = AdmissionApplication.PHASE_ENROLLED
+        app.email = generated_email # Update app email to the official one
         app.save()
         
         return Response({
             "message": "Student Enrolled Successfully",
             "reg_number": reg_number,
-            "email": app.email,
+            "email": generated_email,
             "temp_password": temp_password
         })
         

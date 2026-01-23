@@ -5,6 +5,7 @@ import com.example.android.data.model.AdmissionApplication
 import com.example.android.data.network.ApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
 class AdmissionRepository {
     private val api: ApiService by lazy {
@@ -30,13 +31,13 @@ class AdmissionRepository {
 
     suspend fun submitApplication(
         firstName: String, lastName: String, nationalId: String, 
-        email: String, meanGrade: String, programId: Int
+        meanGrade: String, programId: Int
     ): Result<AdmissionApplication> {
         return withContext(Dispatchers.IO) {
             try {
                 val request = com.example.android.data.model.ApplyRequest(
                     first_name = firstName, last_name = lastName,
-                    national_id = nationalId, email = email, mean_grade = meanGrade,
+                    national_id = nationalId, mean_grade = meanGrade,
                     program_choice = programId,
                     dob = "2000-01-01", // Default for now
                     gender = "M" // Default
@@ -45,7 +46,8 @@ class AdmissionRepository {
                 if (response.isSuccessful && response.body() != null) {
                     Result.success(response.body()!!)
                 } else {
-                    Result.failure(Exception("Submission failed: ${response.code()}"))
+                     val errorMsg = response.errorBody()?.string() ?: "Submission failed: ${response.code()}"
+                     Result.failure(Exception(errorMsg))
                 }
             } catch (e: Exception) {
                 Result.failure(e)
@@ -112,6 +114,16 @@ class AdmissionRepository {
         }
     }
 
+    suspend fun submitFinalApplication(appId: String): Result<Unit> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val response = api.submitApplication(appId)
+                if (response.isSuccessful) Result.success(Unit)
+                else Result.failure(Exception("Submission failed: ${response.code()}"))
+            } catch (e: Exception) { Result.failure(e) }
+        }
+    }
+
     suspend fun enrollStudent(appId: String): Result<Map<String, String>> {
         return withContext(Dispatchers.IO) {
              try {
@@ -147,6 +159,24 @@ class AdmissionRepository {
                     Result.success(response.body()!!)
                 } else {
                     Result.failure(Exception("Application not found"))
+                }
+            } catch (e: Exception) { Result.failure(e) }
+        }
+    }
+    suspend fun uploadDocument(appId: String, type: String, file: java.io.File, mimeType: String): Result<com.example.android.data.model.AdmissionDocument> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val mediaType = mimeType.toMediaTypeOrNull()
+                val reqFile = okhttp3.RequestBody.create(mediaType, file)
+                val body = okhttp3.MultipartBody.Part.createFormData("file", file.name, reqFile)
+                val typeBody = okhttp3.RequestBody.create("text/plain".toMediaTypeOrNull(), type)
+                
+                val response = api.uploadDocument(appId, body, typeBody)
+                if (response.isSuccessful && response.body() != null) {
+                    Result.success(response.body()!!)
+                } else {
+                    val error = response.errorBody()?.string() ?: "Upload failed: ${response.code()}"
+                    Result.failure(Exception(error))
                 }
             } catch (e: Exception) { Result.failure(e) }
         }

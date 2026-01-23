@@ -18,6 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.android.data.repository.AdmissionRepository
 import com.example.android.data.model.AdmissionApplication
 import kotlinx.coroutines.launch
+import com.example.android.ui.components.FileViewerDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,6 +123,7 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
 
     var showRejectDialog by remember { mutableStateOf(false) }
     var rejectReason by remember { mutableStateOf("") }
+    var viewingUrl by remember { mutableStateOf<String?>(null) }
 
     fun updatePhase(newPhase: String, reason: String? = null) {
         scope.launch {
@@ -164,7 +168,13 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
         )
     }
 
-    Column(modifier = Modifier.padding(16.dp)) {
+
+
+    Column(modifier = Modifier
+        .padding(16.dp)
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+    ) {
         Button(onClick = onBack) { Text("Back") }
         Spacer(modifier = Modifier.height(16.dp))
         Text("Application Details", style = MaterialTheme.typography.headlineSmall)
@@ -188,11 +198,9 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
                                 Text("Pending Verification", color = Color.Red, style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        // Open URL
-                        val context = LocalContext.current
+                        // Open In-App
                         Button(onClick = {
-                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("http://10.21.167.10:8000" + doc.file))
-                            context.startActivity(intent)
+                            viewingUrl = "http://10.21.167.10:8000" + doc.file
                         }) {
                             Text("View")
                         }
@@ -256,5 +264,18 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
                  }
             }
         }
+    }
+    
+
+
+    // Document Viewer Dialog
+    if (viewingUrl != null) {
+        // Extract filename from URL or use default
+        val fileName = viewingUrl!!.substringAfterLast('/')
+        FileViewerDialog(
+            url = viewingUrl!!,
+            fileName = fileName,
+            onDismiss = { viewingUrl = null }
+        )
     }
 }
