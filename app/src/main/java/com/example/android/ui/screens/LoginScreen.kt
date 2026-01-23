@@ -16,11 +16,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +46,7 @@ fun LoginScreen(
     onSignUp: (String, String, String, String?, (String) -> Unit, () -> Unit) -> Unit
 ) {
     var isSignUpMode by rememberSaveable { mutableStateOf(false) }
+    var showTrackDialog by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var fullName by rememberSaveable { mutableStateOf("") }
@@ -48,7 +54,7 @@ fun LoginScreen(
     var errorMessage by rememberSaveable { mutableStateOf("") }
     var isLoading by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Background image
         androidx.compose.foundation.Image(
@@ -79,7 +85,7 @@ fun LoginScreen(
                 ) {
                     // Text("KCA University", ...) -> Removed as per request due to Logo containing name
                     Text(
-                        text = "Advancing Knowledge, Driving Change", 
+                        text = "Advancing Knowledge, Driving Change",
                         color = Color(0xFF1D3762), // Dark Blue
                         fontSize = 22.sp, // Enlarged
                         fontWeight = FontWeight.SemiBold,
@@ -106,24 +112,29 @@ fun LoginScreen(
 
             Surface(
                 color = Color.White,
-                shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp, topStart = 0.dp, topEnd = 0.dp),
+                shape = RoundedCornerShape(
+                    bottomStart = 24.dp,
+                    bottomEnd = 24.dp,
+                    topStart = 0.dp,
+                    topEnd = 0.dp
+                ),
                 shadowElevation = 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(32.dp)) { // Increased padding for professional spaciousness
                     Text(
-                        text = if (isSignUpMode) "Create Account" else "User Login", 
-                        fontSize = 28.sp, 
-                        fontWeight = FontWeight.Bold, 
+                        text = if (isSignUpMode) "Create Account" else "User Login",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
                         color = Color(0xFF0B2447),
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    
+
                     if (isSignUpMode) {
                         OutlinedTextField(
                             value = fullName,
-                            onValueChange = { 
+                            onValueChange = {
                                 fullName = it
                                 errorMessage = ""
                             },
@@ -144,7 +155,7 @@ fun LoginScreen(
                         )
                         OutlinedTextField(
                             value = admissionNo,
-                            onValueChange = { 
+                            onValueChange = {
                                 admissionNo = it
                                 errorMessage = ""
                             },
@@ -164,10 +175,10 @@ fun LoginScreen(
                             enabled = !isLoading,
                         )
                     }
-                    
+
                     OutlinedTextField(
                         value = email,
-                        onValueChange = { 
+                        onValueChange = {
                             email = it
                             errorMessage = "" // Clear error when user types
                         },
@@ -188,7 +199,7 @@ fun LoginScreen(
                     )
                     OutlinedTextField(
                         value = password,
-                        onValueChange = { 
+                        onValueChange = {
                             password = it
                             errorMessage = "" // Clear error when user types
                         },
@@ -217,7 +228,7 @@ fun LoginScreen(
                             .padding(top = 12.dp),
                         enabled = !isLoading,
                     )
-                    
+
                     // Error message
                     if (errorMessage.isNotEmpty()) {
                         Text(
@@ -226,25 +237,33 @@ fun LoginScreen(
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
-                    
+
                     Button(
-                        onClick = { 
+                        onClick = {
                             if (isSignUpMode) {
                                 if (email.isBlank() || password.isBlank() || fullName.isBlank()) {
                                     errorMessage = "Please fill all required fields"
-                                } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                                } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email)
+                                        .matches()
+                                ) {
                                     errorMessage = "Please enter a valid email address"
                                 } else if (password.length < 6) {
                                     errorMessage = "Password must be at least 6 characters"
                                 } else {
                                     isLoading = true
                                     errorMessage = ""
-                                    onSignUp(email, password, fullName, admissionNo.takeIf { it.isNotBlank() }, { error -> 
-                                        errorMessage = error
-                                        isLoading = false
-                                    }, { 
-                                        isLoading = false
-                                    })
+                                    onSignUp(
+                                        email,
+                                        password,
+                                        fullName,
+                                        admissionNo.takeIf { it.isNotBlank() },
+                                        { error ->
+                                            errorMessage = error
+                                            isLoading = false
+                                        },
+                                        {
+                                            isLoading = false
+                                        })
                                 }
                             } else {
                                 if (email.isBlank() || password.isBlank()) {
@@ -252,10 +271,10 @@ fun LoginScreen(
                                 } else {
                                     isLoading = true
                                     errorMessage = ""
-                                    onLogin(email, password, { error -> 
+                                    onLogin(email, password, { error ->
                                         errorMessage = error
                                         isLoading = false
-                                    }, { 
+                                    }, {
                                         isLoading = false
                                     })
                                 }
@@ -277,9 +296,9 @@ fun LoginScreen(
                             Text(if (isSignUpMode) "SIGN UP" else "SIGN IN")
                         }
                     }
-                    
+
                     TextButton(
-                        onClick = { 
+                        onClick = {
                             isSignUpMode = !isSignUpMode
                             errorMessage = ""
                             email = ""
@@ -294,7 +313,7 @@ fun LoginScreen(
                             color = Color(0xFF1D3762)
                         )
                     }
-                    
+
                     if (!isSignUpMode) {
                         TextButton(onClick = { /* Handle forgot password */ }) {
                             Text(
@@ -302,11 +321,113 @@ fun LoginScreen(
                                 color = Color(0xFFB00020)
                             )
                         }
+
+                        Box(modifier = Modifier.padding(top = 16.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = {
+                                        onLogin(
+                                            "APPLY",
+                                            "",
+                                            { },
+                                            { })
+                                    }, // Signals MainActivity to show Wizard
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF4CAF50)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("New Applicant? Apply Now")
+                                }
+
+                                OutlinedButton(
+                                    onClick = { showTrackDialog = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Track Application Status")
+                                }
+                            }
+                        }
                     }
 
 
                 }
             }
+            if (showTrackDialog) {
+                TrackApplicationDialog(onDismiss = { showTrackDialog = false })
+            }
         }
     }
+
+}
+
+@Composable
+fun TrackApplicationDialog(onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var result by remember {
+        mutableStateOf<com.example.android.data.model.AdmissionApplication?>(
+            null
+        )
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    val repository = remember { com.example.android.data.repository.AdmissionRepository() }
+    val scope = rememberCoroutineScope()
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Track Application") },
+        text = {
+            Column {
+                if (result == null) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text("Enter National ID or App ID") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (error != null) Text(error!!, color = Color.Red)
+                    if (isLoading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                } else {
+                    Text("Name: ${result!!.first_name} ${result!!.last_name}")
+                    Text(
+                        "Phase: ${result!!.current_phase}",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Blue
+                    )
+                    if (result!!.current_phase == "REJECTED" && !result!!.rejection_reason.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Rejection Reason:",
+                            color = Color.Red,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(result!!.rejection_reason!!, color = Color.Red)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (result == null) {
+                Button(onClick = {
+                    scope.launch {
+                        isLoading = true
+                        error = null
+                        val res = repository.checkStatus(query)
+                        if (res.isSuccess) {
+                            result = res.getOrNull()
+                        } else {
+                            error = "Not Found"
+                        }
+                        isLoading = false
+                    }
+                }) { Text("Check") }
+            } else {
+                Button(onClick = onDismiss) { Text("Close") }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }

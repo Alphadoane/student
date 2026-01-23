@@ -466,6 +466,11 @@ def admin_stats(request):
         staff = User.objects.filter(is_staff=True).count()
         active_elections = Election.objects.filter(is_active=True).count()
         pending_tickets = SupportTicket.objects.filter(status='open').count()
+        # Count APPLIED and VERIFIED as "Pending"
+        from admission.models import AdmissionApplication
+        pending_admissions = AdmissionApplication.objects.filter(
+            current_phase__in=[AdmissionApplication.PHASE_APPLIED, AdmissionApplication.PHASE_VERIFIED]
+        ).count()
         
         return Response({
             "total_users": total_users,
@@ -473,6 +478,7 @@ def admin_stats(request):
             "staff": staff,
             "active_elections": active_elections,
             "pending_tickets": pending_tickets,
+            "pending_admissions": pending_admissions,
             "db_status": "Healthy"
         })
     except Exception as e:

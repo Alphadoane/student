@@ -90,6 +90,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import com.example.android.ui.screens.ComplaintScreen
 import com.example.android.ui.screens.admin.AdminElectionScreen
+import com.example.android.ui.screens.admission.AdmissionWizardScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,9 +100,13 @@ class MainActivity : ComponentActivity() {
             Timber.i("Timber initialized in debug build")
         }
         enableEdgeToEdge()
+        // Initialize API immediately
+        com.example.android.data.network.NetworkModule.createApiService(this)
+        
         setContent {
             AndroidTheme {
                 var isAuthenticated by rememberSaveable { mutableStateOf(false) }
+                var isApplying by rememberSaveable { mutableStateOf(false) }
                 var initialUser by remember { mutableStateOf<User?>(null) }
                 val authRepository = AuthRepository(this)
                 // Repositories are now instantiated in screens as needed (Modular architecture)
@@ -129,10 +134,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 
-                if (!isAuthenticated) {
+                if (isApplying) {
+                    AdmissionWizardScreen(
+                        onNavigateBack = { isApplying = false },
+                        onSuccess = { appId -> 
+                            isApplying = false
+                            // Optional: Show success dialog/toast logic here
+                        }
+                    )
+                } else if (!isAuthenticated) {
                     LoginScreen(
                         onLogin = { email, password, onError, onComplete ->
-                            lifecycleScope.launch {
+                            if (email == "APPLY") {
+                                isApplying = true
+                                onComplete()
+                            } else {
+                                lifecycleScope.launch {
                                 authRepository.login(email, password)
                                     .onSuccess { result -> 
                                         // result is Pair<String, ProfileResponse?>
@@ -154,7 +171,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 onComplete()
                             }
-                        },
+                        }
+                    },
                         onSignUp = { email, password, fullName, admissionNo, onError, onComplete ->
                            // ... keep existing
                             lifecycleScope.launch {
@@ -492,6 +510,12 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
          }
          composable("admin_create_election") { 
               AdminElectionScreen(onNavigateBack = { navController.popBackStack() })
+         }
+         composable("admin_programs") { 
+              com.example.android.ui.screens.admin.AdminProgramsScreen(onNavigateBack = { navController.popBackStack() })
+         }
+         composable("admin_admissions") {
+              com.example.android.ui.screens.admin.AdminAdmissionScreen(onNavigateBack = { navController.popBackStack() })
          }
          // Duplicate admin_audit removed
 

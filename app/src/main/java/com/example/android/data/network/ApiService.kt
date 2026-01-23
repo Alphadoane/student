@@ -7,6 +7,8 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Headers
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.DELETE
 import retrofit2.http.Path
 import retrofit2.http.Url
 
@@ -313,4 +315,31 @@ interface ApiService {
     @POST("support/tickets/{id}/status")
     suspend fun updateTicketStatus(@Path("id") id: String, @Body request: com.example.android.data.model.UpdateTicketStatusRequest): Response<com.example.android.data.model.Ticket>
 
+    // Admission
+    @GET("admission/programs")
+    suspend fun getPrograms(): Response<List<com.example.android.data.model.AdmissionProgram>>
+
+    @POST("admission/apply")
+    suspend fun applyAdmission(@Body request: com.example.android.data.model.ApplyRequest): Response<com.example.android.data.model.AdmissionApplication>
+
+    @GET("admission/status")
+    suspend fun checkStatus(@retrofit2.http.Query("q") query: String): Response<com.example.android.data.model.AdmissionApplication>
+
+    @GET("admission/list")
+    suspend fun getApplications(@retrofit2.http.Query("phase") phase: String? = null): Response<List<com.example.android.data.model.AdmissionApplication>>
+    
+    @POST("admission/programs/create")
+    suspend fun createProgram(@Body program: com.example.android.data.model.AdmissionProgram): Response<com.example.android.data.model.AdmissionProgram>
+    
+    @PUT("admission/programs/{id}")
+    suspend fun updateProgram(@Path("id") id: Int, @Body program: com.example.android.data.model.AdmissionProgram): Response<com.example.android.data.model.AdmissionProgram>
+    
+    @DELETE("admission/programs/{id}")
+    suspend fun deleteProgram(@Path("id") id: Int): Response<Unit>
+
+    @POST("admission/enroll/{id}")
+    suspend fun enrollStudent(@Path("id") id: String): Response<Map<String, String>>
+
+    @POST("admission/phase/{id}")
+    suspend fun updatePhase(@Path("id") id: String, @Body body: Map<String, String>): Response<com.example.android.data.model.AdmissionApplication>
 }

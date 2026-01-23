@@ -59,8 +59,8 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                 MenuActionItem(icon = Icons.Default.DateRange, label = "Manage Semesters") {
                     onNavigate("admin_semesters")
                 }
-                MenuActionItem(icon = Icons.Default.Book, label = "Curriculum & Units") {
-                    onNavigate("admin_units")
+                MenuActionItem(icon = Icons.Default.Book, label = "Manage Programmes") {
+                    onNavigate("admin_programs")
                 }
             }
 
@@ -68,6 +68,13 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
             DashboardCard(title = "Communication Hub", icon = Icons.Default.Campaign, color = Color(0xFFE91E63)) {
                 MenuActionItem(icon = Icons.Default.Send, label = "Send Broadcast Alert") {
                     onNavigate("admin_broadcast")
+                }
+            }
+
+            // Admission Console
+            DashboardCard(title = "Admission Console", icon = Icons.Default.PersonAdd, color = Color(0xFF673AB7)) {
+                MenuActionItem(icon = Icons.Default.ListAlt, label = "Review Applications") {
+                    onNavigate("admin_admissions")
                 }
             }
 
@@ -121,6 +128,7 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                     Divider(modifier = Modifier.padding(vertical = 8.dp))
                     Text("Active Elections: ${stats!!.activeElections}")
                     Text("Pending Tickets: ${stats!!.pendingTickets}")
+                    Text("Pending Admissions: ${stats!!.pendingAdmissions}")
                     Divider(modifier = Modifier.padding(vertical = 8.dp))
                     Text("Database Status: ${stats!!.dbStatus}", color = Color.Green)
                 } else {

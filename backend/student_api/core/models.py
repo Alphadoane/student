@@ -75,6 +75,8 @@ class Program(models.Model):
     code = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=100)
     duration_years = models.IntegerField()
+    category = models.CharField(max_length=50, default="Undergraduate") # e.g. Doctoral, Masters, Undergraduate
+    entry_requirements = models.TextField(blank=True)
     
     class Meta:
         db_table = 'programs'

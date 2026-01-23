@@ -10,5 +10,6 @@ data class AdminStats(
     @SerialName("staff") val staff: Int,
     @SerialName("active_elections") val activeElections: Int,
     @SerialName("pending_tickets") val pendingTickets: Int,
+    @SerialName("pending_admissions") val pendingAdmissions: Int = 0,
     @SerialName("db_status") val dbStatus: String
 )
