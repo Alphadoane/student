@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -14,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -75,6 +77,69 @@ fun ProfileScreen(onLogout: () -> Unit) {
             enabled = !isLoading.value
         ) {
             Text(if (isLoading.value) "Refreshing..." else "Refresh Profile")
+        }
+
+        // Change Password Logic
+        val authRepo = remember(context) { com.example.android.data.repository.AuthRepository(context) }
+        var showPasswordDialog by remember { mutableStateOf(false) }
+        var oldPassword by remember { mutableStateOf("") }
+        var newPassword by remember { mutableStateOf("") }
+        var isChanging by remember { mutableStateOf(false) }
+        
+        Button(
+            onClick = { showPasswordDialog = true },
+            modifier = Modifier.padding(top = 16.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF673AB7))
+        ) {
+            Text("Change Password")
+        }
+
+        if (showPasswordDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showPasswordDialog = false },
+                title = { Text("Change Password") },
+                text = {
+                    Column {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = oldPassword, 
+                            onValueChange = { oldPassword = it },
+                            label = { Text("Old Password") },
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = newPassword, 
+                            onValueChange = { newPassword = it },
+                            label = { Text("New Password") },
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            isChanging = true
+                            scope.launch {
+                                val result = authRepo.changePassword(oldPassword, newPassword)
+                                isChanging = false
+                                if (result.isSuccess) {
+                                    android.widget.Toast.makeText(context, "Password Changed Successfully", android.widget.Toast.LENGTH_SHORT).show()
+                                    showPasswordDialog = false
+                                    oldPassword = ""
+                                    newPassword = ""
+                                } else {
+                                    android.widget.Toast.makeText(context, "Failed: ${result.exceptionOrNull()?.message}", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        enabled = !isChanging && oldPassword.isNotBlank() && newPassword.isNotBlank()
+                    ) {
+                        if (isChanging) CircularProgressIndicator(modifier = Modifier.size(16.dp)) else Text("Change")
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { showPasswordDialog = false }) { Text("Cancel") }
+                }
+            )
         }
 
         Button(onClick = onLogout, modifier = Modifier.padding(top = 16.dp)) { 

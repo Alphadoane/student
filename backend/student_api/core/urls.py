@@ -39,6 +39,11 @@ urlpatterns = [
     # Admin Stats
     path("admin/stats", views.admin_stats),
     
+    
     # Broadcasts
     path("admin/broadcast/send", views.send_broadcast),
+
+    # Password Management
+    path("auth/password/change", views.change_password),
+    path("admin/users/<uuid:user_id>/reset-password", views.reset_password),
 ]

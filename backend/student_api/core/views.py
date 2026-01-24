@@ -52,17 +52,35 @@ def create_user(request):
         return Response({"detail": "Permission denied"}, status=403)
         
     data = request.data
-    email = data.get('email')
-    password = data.get('password', 'password123') # Default password
     full_name = data.get('full_name')
+    initial_email = data.get('email') # Optional now
+    password = data.get('password', 'password123') # Default password
     role_name = data.get('role', 'student').lower()
     reg_number = data.get('reg_number')
     
-    if not email or not full_name:
-        return Response({"detail": "Email and Full Name are required"}, status=400)
+    if not full_name:
+        return Response({"detail": "Full Name is required"}, status=400)
+
+    # Auto-generate Email if not provided
+    if not initial_email:
+        names = full_name.lower().split()
+        if len(names) >= 2:
+            base_email = f"{names[0]}.{names[1]}"
+        else:
+             base_email = names[0]
         
-    if User.objects.filter(email=email).exists():
-        return Response({"detail": "User with this email already exists"}, status=400)
+        domain = SystemSettings.get_domain()
+        email = f"{base_email}@{domain}"
+        
+        # Simple collision handling (append number)
+        counter = 1
+        while User.objects.filter(email=email).exists():
+            email = f"{base_email}{counter}@{domain}"
+            counter += 1
+    else:
+        email = initial_email
+        if User.objects.filter(email=email).exists():
+            return Response({"detail": "User with this email already exists"}, status=400)
         
     try:
         # 1. Create User
@@ -508,3 +526,34 @@ def send_broadcast(request):
     except Exception as e:
         logger.exception("Broadcast Error")
         return Response({"detail": str(e)}, status=500)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def change_password(request):
+    old_password = request.data.get('old_password')
+    new_password = request.data.get('new_password')
+    
+    if not old_password or not new_password:
+        return Response({"detail": "Old and New passwords are required"}, status=400)
+        
+    user = request.user
+    if not user.check_password(old_password):
+        return Response({"detail": "Incorrect old password"}, status=400)
+        
+    user.set_password(new_password)
+    user.save()
+    return Response({"detail": "Password changed successfully"})
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def reset_password(request, user_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    try:
+        user = User.objects.get(id=user_id)
+        user.set_password('password123') # Default reset password
+        user.save()
+        return Response({"detail": f"Password reset to default for {user.email}"})
+    except User.DoesNotExist:
+        return Response({"detail": "User not found"}, status=404)

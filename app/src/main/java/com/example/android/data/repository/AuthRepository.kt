@@ -84,4 +84,17 @@ class AuthRepository(private val context: Context) {
     suspend fun isLoggedIn(): Boolean {
         return getCurrentToken() != null
     }
+
+    suspend fun changePassword(old: String, new: String): Result<Unit> {
+        return try {
+            val response = api.changePassword(com.example.android.data.network.ChangePasswordRequest(old, new))
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Failed: ${response.code()} ${response.message()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

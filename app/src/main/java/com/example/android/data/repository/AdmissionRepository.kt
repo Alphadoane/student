@@ -163,7 +163,7 @@ class AdmissionRepository {
             } catch (e: Exception) { Result.failure(e) }
         }
     }
-    suspend fun uploadDocument(appId: String, type: String, file: java.io.File, mimeType: String): Result<com.example.android.data.model.AdmissionDocument> {
+    suspend fun uploadDocument(appId: String, type: String, file: java.io.File, mimeType: String): Result<Map<String, String>> {
         return withContext(Dispatchers.IO) {
             try {
                 val mediaType = mimeType.toMediaTypeOrNull()

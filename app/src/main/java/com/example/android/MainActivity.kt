@@ -262,6 +262,7 @@ private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser:
             "Home" to Routes.HOME,
             "Profile" to Routes.PROFILE,
             "My Courses" to "staff_courses", // Direct route to staff courses
+            "Virtual Campus" to Routes.VIRTUAL_CAMPUS,
             "Library" to Routes.LIBRARY,
             "Complaints" to Routes.COMPLAINTS
         )
@@ -350,13 +351,22 @@ private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser:
 private fun AppNavHost(navController: NavHostController, initialUser: User? = null, onLogout: () -> Unit, onImpersonate: (String) -> Unit, modifier: Modifier = Modifier) {
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
         composable(Routes.HOME) { 
-             if (initialUser?.role == UserRole.ADMIN) {
-                 com.example.android.ui.screens.admin.AdminDashboardScreen(
-                     user = initialUser, 
-                     onNavigate = { navController.navigate(it) }
-                 )
-             } else {
-                 HomeScreen(initialUser = initialUser, onLogout = onLogout, onNavigate = { navController.navigate(it) }) 
+             when (initialUser?.role) {
+                 UserRole.ADMIN -> {
+                     com.example.android.ui.screens.admin.AdminDashboardScreen(
+                         user = initialUser, 
+                         onNavigate = { navController.navigate(it) }
+                     )
+                 }
+                 UserRole.STAFF -> {
+                     com.example.android.ui.screens.staff.StaffDashboardScreen(
+                         user = initialUser,
+                         onNavigate = { navController.navigate(it) }
+                     )
+                 }
+                 else -> {
+                     HomeScreen(initialUser = initialUser, onLogout = onLogout, onNavigate = { navController.navigate(it) }) 
+                 }
              }
         }
         composable(Routes.PROFILE) { ProfileScreen(onLogout = onLogout) }

@@ -100,16 +100,7 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // Virtual Campus Service
-                item {
-                    ServiceCard(
-                        title = "Virtual Campus",
-                        icon = Icons.Default.VideoSettings,
-                        color = Color(0xFF1565C0),
-                        description = "Zoom rooms & scheduling",
-                        onClick = { onNavigate("admin_create_zoom") }
-                    )
-                }
+                // Virtual Campus Service Removed - Moved to Staff
 
                 // Election Service
                 item {

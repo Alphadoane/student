@@ -30,9 +30,19 @@ fun AdminUserMgmtScreen(
 
     // Create User State
     var showCreateDialog by remember { mutableStateOf(false) }
-    var newEmail by remember { mutableStateOf("") }
     var newName by remember { mutableStateOf("") }
     var newRole by remember { mutableStateOf(UserRole.STUDENT) }
+    
+    // Status Feedback
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(feedbackMessage) {
+        if (feedbackMessage != null) {
+            android.widget.Toast.makeText(context, feedbackMessage, android.widget.Toast.LENGTH_SHORT).show()
+            feedbackMessage = null
+        }
+    }
 
     AppScaffold(
         title = "User Management",
@@ -81,12 +91,21 @@ fun AdminUserMgmtScreen(
                     InfoRow("Role", searchResult!!.role.name)
                     InfoRow("Reg No", searchResult!!.regNumber ?: "N/A")
                     
+                    var isResetting by remember { mutableStateOf(false) }
                     Button(
-                        onClick = { /* Reset Password or Edit logic */ },
+                        onClick = { 
+                            isResetting = true
+                            scope.launch {
+                                val result = repository.resetUserPassword(searchResult!!.id)
+                                isResetting = false
+                                feedbackMessage = if (result.isSuccess) result.getOrNull() else "Reset Failed: ${result.exceptionOrNull()?.message}"
+                            }
+                        },
+                        enabled = !isResetting,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                     ) {
-                        Icon(Icons.Default.LockReset, null, modifier = Modifier.size(16.dp))
+                        if (isResetting) CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White) else Icon(Icons.Default.LockReset, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Reset Password")
                     }
@@ -103,20 +122,22 @@ fun AdminUserMgmtScreen(
                     }
                 }
             } else if (searchQuery.isNotBlank() && !isSearching) {
-                Text("No user found.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                Text("No user found - Note: Search backend mock is limited/stubbed.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
             }
         }
         
         if (showCreateDialog) {
             var regNo by remember { mutableStateOf("") }
+            var isCreating by remember { mutableStateOf(false) }
             
             AlertDialog(
                 onDismissRequest = { showCreateDialog = false },
                 title = { Text("Create New User") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Email will be auto-generated (firstname.lastname@kcau.ac.ke)", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                         OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text("Full Name") })
-                        OutlinedTextField(value = newEmail, onValueChange = { newEmail = it }, label = { Text("Email") })
+                        // Email field removed
                         
                         Text("Role:", style = MaterialTheme.typography.labelMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -135,18 +156,24 @@ fun AdminUserMgmtScreen(
                     }
                 },
                 confirmButton = {
-                    Button(onClick = {
+                    Button(
+                        enabled = !isCreating && newName.isNotBlank(),
+                        onClick = {
+                        isCreating = true
                         scope.launch {
-                            val result = repository.createUser(newName, newEmail, newRole, if (newRole == UserRole.STUDENT) regNo.ifBlank { null } else null)
+                            val result = repository.createUser(newName, null, newRole, if (newRole == UserRole.STUDENT) regNo.ifBlank { null } else null)
+                            isCreating = false
                             if (result.isSuccess) {
-                                // show success (toast etc, for now just close)
+                                feedbackMessage = "User Created Successfully"
                                 showCreateDialog = false
+                                newName = ""
                             } else {
-                                // show error
-                                // In a real app we'd expose error state to UI
+                                feedbackMessage = result.exceptionOrNull()?.message ?: "Creation Failed"
                             }
                         }
-                    }) { Text("Create") }
+                    }) { 
+                        if (isCreating) CircularProgressIndicator(modifier = Modifier.size(16.dp)) else Text("Create") 
+                    }
                 },
                 dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }
             )

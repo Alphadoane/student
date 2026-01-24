@@ -355,7 +355,13 @@ interface ApiService {
         @Path("id") id: String,
         @retrofit2.http.Part file: okhttp3.MultipartBody.Part,
         @retrofit2.http.Part("document_type") type: okhttp3.RequestBody
-    ): Response<com.example.android.data.model.AdmissionDocument>
+    ): Response<Map<String, String>>
+
+    @POST("auth/password/change")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<Map<String, String>>
+
+    @POST("admin/users/{id}/reset-password")
+    suspend fun resetUserPassword(@Path("id") id: String): Response<Map<String, String>>
 }
 
 @Serializable
@@ -363,4 +369,10 @@ data class BroadcastRequest(
     val title: String,
     val message: String,
     val target_audience: String
+)
+
+@Serializable
+data class ChangePasswordRequest(
+    val old_password: String,
+    val new_password: String
 )
