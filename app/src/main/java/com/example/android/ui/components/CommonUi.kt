@@ -38,6 +38,7 @@ fun AppScaffold(
     title: String,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {
     Scaffold(
@@ -57,7 +58,8 @@ fun AppScaffold(
                 actions = actions
             )
         },
-        floatingActionButton = floatingActionButton
+        floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost
     ) { padding ->
         // Subtle background gradient
         Box(

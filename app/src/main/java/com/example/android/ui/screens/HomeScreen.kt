@@ -47,7 +47,6 @@ fun HomeScreen(
     var feeData by remember { mutableStateOf<Map<String, Any>?>(null) }
     var courses by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var diagnosticResult by remember { mutableStateOf("Loading...") }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope() 
@@ -73,7 +72,6 @@ fun HomeScreen(
             loading = true
             try {
                 // Diag check
-                diagnosticResult = repository.diagnoseUser(currentUserId)
                 
                 // If we didn't set user above, fetch it now (or refresh it)
                 if (user == null) {
@@ -111,7 +109,6 @@ fun HomeScreen(
                 loading = false
             }
         } else {
-            diagnosticResult = "No Auth User ID (Not Logged In?)"
         }
     }
 
@@ -179,48 +176,6 @@ fun HomeScreen(
                 }
             }
             
-            // --- DEBUG: REMOVE AFTER FIXING ---
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(8.dp)) {
-                    Text("DEBUG INFO", fontWeight = FontWeight.Bold, color = Color.Red)
-                    Text("Auth ID: ${userId ?: "null"}", fontSize = 10.sp)
-                    Text("Diagnostic: $diagnosticResult", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Firestore ID: ${user?.id ?: "null"}", fontSize = 10.sp)
-                    Text("Email: ${user?.email}", fontSize = 10.sp)
-                    Text("Role (Parsed): ${user?.role}", fontSize = 10.sp)
-                    
-                    if (diagnosticResult.contains("FAILURE") || diagnosticResult.contains("ERROR")) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Button(
-                            onClick = {
-                                val currentUserId = userId 
-                                if (currentUserId != null) {
-                                    val email = user?.email ?: "admin@kca.ac.ke"
-                                    // Use component scope + try-catch to avoid crash
-                                    scope.launch {
-                                        try {
-                                            diagnosticResult = "Attempting Fix..."
-                                            repository.createDevAdminProfile(currentUserId, email)
-                                            // Force UI Refresh
-                                            diagnosticResult = "SUCCESS! Reloading..."
-                                            onNavigate(Routes.HOME) // Refresh
-                                        } catch (e: Exception) {
-                                            diagnosticResult = "ERROR FIXING: ${e.message}"
-                                        }
-                                    }
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
-                        ) {
-                            Text("?? FIX MISSING PROFILE", color = Color.White)
-                        }
-                    }
-                }
-            }
-            // ----------------------------------
 
             if (loading) {
                 LoadingView()
@@ -266,7 +221,7 @@ fun StudentDashboard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Next: Data Structures", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text("11:00 AM • Hall B", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
+                Text("11:00 AM ï¿½ Hall B", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(progress = 0.4f, modifier = Modifier.fillMaxWidth().height(6.dp), color = Color(0xFF1565C0), trackColor = Color.LightGray)
             }

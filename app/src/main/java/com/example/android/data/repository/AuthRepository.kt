@@ -75,6 +75,8 @@ class AuthRepository(private val context: Context) {
     
     suspend fun logout() {
         userPrefs.setAuthToken(null)
+        // Clear local profile data to prevent bleeding
+        com.example.android.data.local.DatabaseModule.database(context).profileDao().clear()
     }
     
     suspend fun getCurrentToken(): String? {
