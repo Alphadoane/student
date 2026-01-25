@@ -38,8 +38,8 @@ data class LoginResponse(
 data class ProfileResponse(
     val id: String,
     val admission_no: String? = null,
-    val full_name: String,
-    val email: String,
+    val full_name: String? = null,
+    val email: String? = null,
     val role: String? = null,
     val course: String? = null
 )
@@ -72,6 +72,35 @@ interface ApiService {
     @POST("auth/register")
     suspend fun createUser(@Body request: com.example.android.data.model.CreateUserRequest): Response<com.example.android.data.model.CreateUserResponse>
 
+    // Voting moved down to consolidated section
+
+    @Serializable
+    data class Lecture(
+        val id: Int,
+        @SerialName("course_code") val courseCode: String,
+        @SerialName("course_name") val courseName: String,
+        @SerialName("day_of_week") val dayOfWeek: String,
+        @SerialName("start_time") val startTime: String,
+        @SerialName("end_time") val endTime: String,
+        val venue: String
+    )
+    
+    @Serializable
+    data class TimetableResponse(val items: List<Lecture>)
+
+    @Serializable
+    data class CreateZoomRoomRequest(
+        @SerialName("course_code") val courseCode: String,
+        @SerialName("title") val title: String,
+        @SerialName("start_time") val startTime: String
+    )
+
+    @Serializable
+    data class ZoomRoomResponse(
+        val id: String,
+        @SerialName("join_url") val joinUrl: String
+    )
+
     // Voting
     @GET("voting/elections")
     suspend fun getElections(): Response<com.example.android.data.model.ElectionListResponse>
@@ -88,51 +117,17 @@ interface ApiService {
     @GET("voting/elections/{id}/results")
     suspend fun getElectionResults(@Path("id") electionId: Int): Response<com.example.android.data.model.ElectionResultsResponse>
 
-    // Voting
-    @Serializable
-    data class ElectionResponse(val id: String, val title: String)
+    @GET("academics/timetable")
+    suspend fun getTimetable(): Response<TimetableResponse>
+    
+    @POST("virtual/zoom-rooms")
+    suspend fun createZoomRoom(@Body request: CreateZoomRoomRequest): Response<ZoomRoomResponse>
+    
+    @POST("auth/password/change")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<Unit>
 
-    @Serializable
-    data class ElectionsListResponse(val elections: List<ElectionResponse>)
-
-    @Serializable
-    data class CreateElectionRequest(val title: String)
-
-    @Serializable
-    data class ElectionDetailResponse(val id: String, val title: String, val candidates: List<CandidateDto> = emptyList(), val results: Map<String, Int>? = null)
-
-    @Serializable
-    data class CandidateDto(val name: String)
-
-    @Serializable
-    data class AddCandidateRequest(val name: String)
-
-    @Serializable
-    data class CastVoteRequest(val candidate: String)
-
-    @Serializable
-    data class VoteResultItem(val candidate: String, val votes: Int)
-
-    @Serializable
-    data class VoteResultsResponse(val results: List<VoteResultItem>)
-
-    @GET("voting/elections")
-    suspend fun listElections(): Response<ElectionsListResponse>
-
-    @POST("voting/elections")
-    suspend fun createElection(@Body request: CreateElectionRequest): Response<ElectionResponse>
-
-    @GET("voting/elections/{id}")
-    suspend fun getElection(@Path("id") id: String): Response<ElectionDetailResponse>
-
-    @POST("voting/elections/{id}/candidates")
-    suspend fun addCandidate(@Path("id") id: String, @Body request: AddCandidateRequest): Response<Map<String, String>>
-
-    @POST("voting/elections/{id}/vote")
-    suspend fun castVote(@Path("id") id: String, @Body request: CastVoteRequest): Response<Map<String, String>>
-
-    @GET("voting/elections/{id}/results")
-    suspend fun getResults(@Path("id") id: String): Response<VoteResultsResponse>
+    @POST("admin/users/{userId}/reset-password")
+    suspend fun resetUserPassword(@Path("userId") userId: String): Response<Map<String, String>>
 
     // Virtual Campus - Zoom Rooms
     @Serializable
@@ -357,11 +352,6 @@ interface ApiService {
         @retrofit2.http.Part("document_type") type: okhttp3.RequestBody
     ): Response<Map<String, String>>
 
-    @POST("auth/password/change")
-    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<Map<String, String>>
-
-    @POST("admin/users/{id}/reset-password")
-    suspend fun resetUserPassword(@Path("id") id: String): Response<Map<String, String>>
 }
 
 @Serializable

@@ -24,6 +24,8 @@ urlpatterns = [
     
     # VC - Fixed endpoint to match frontend expectation
     path("virtual/zoom-rooms", views.vc_zoom_rooms),
+    path("academics/timetable", views.get_timetable),
+    path("admin/academics/allocate", views.admin_allocate_lecture),
     
     # Missing academic endpoints
     path("academics/exam-audit", views.academics_exam_audit),

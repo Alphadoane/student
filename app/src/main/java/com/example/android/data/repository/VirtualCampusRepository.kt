@@ -33,32 +33,46 @@ class VirtualCampusRepository(context: Context? = null) {
         val role: String = "student"
     )
 
-    suspend fun getUserProfile(type: String): UserProfile? {
-        // Mock implementation
-        return UserProfile("student123", "John Doe", "john@example.com")
+    suspend fun getUserProfile(type: String): com.example.android.data.network.ProfileResponse? {
+        return try {
+            val res = api.getProfile()
+            if (res.isSuccessful) res.body() else null
+        } catch (e: Exception) { null }
     }
 
     suspend fun getUpcomingActivities(userId: String): Map<String, List<Map<String, Any>>>? {
-        // Mock implementation
-        return mapOf(
-            "classes" to listOf(
+        return try {
+            val res = api.getTimetable()
+            if (res.isSuccessful && res.body() != null) {
+                val lectures = res.body()!!.items.map {
+                    mapOf(
+                        "id" to it.id.toString(),
+                        "title" to it.courseName,
+                        "course" to it.courseCode,
+                        "time" to it.startTime,
+                        "venue" to it.venue,
+                        "day" to it.dayOfWeek
+                    )
+                }
+                // No real "assignments" for staff in the timetable API yet, 
+                // but we can return empty list or mock based on courses.
                 mapOf(
-                    "id" to "1",
-                    "title" to "Advanced Algorithms",
-                    "course" to "CS401",
-                    "time" to "10:00 AM",
-                    "venue" to "Room 301"
+                    "classes" to lectures,
+                    "assignments" to emptyList()
                 )
-            ),
-            "assignments" to listOf(
-                mapOf(
-                    "id" to "1",
-                    "title" to "Graph Theory Problem Set",
-                    "course" to "CS401",
-                    "due" to "Tomorrow, 11:59 PM"
-                )
-            )
-        )
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    suspend fun getLectures(): List<ApiService.Lecture> {
+        return try {
+            val res = api.getTimetable()
+            if (res.isSuccessful) res.body()?.items ?: emptyList() else emptyList()
+        } catch (e: Exception) { emptyList() }
     }
 
     suspend fun getEnrolledCoursesDetails(userId: String): List<Map<String, Any>> {
@@ -120,6 +134,19 @@ class VirtualCampusRepository(context: Context? = null) {
             }
         } catch (e: Exception) {
             emit(emptyList())
+        }
+    }
+
+    suspend fun createZoomRoom(courseCode: String, title: String, startTime: String): Result<String> {
+        return try {
+            val res = api.createZoomRoom(ApiService.CreateZoomRoomRequest(courseCode, title, startTime))
+            if (res.isSuccessful && res.body() != null) {
+                Result.success(res.body()!!.joinUrl)
+            } else {
+                Result.failure(Exception("Failed to create room: ${res.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

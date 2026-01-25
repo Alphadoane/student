@@ -5,11 +5,12 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "profile")
 data class ProfileEntity(
-    @PrimaryKey val id: Long,
-    val admissionNo: String,
-    val fullName: String,
-    val email: String,
-    val role: String = "STUDENT"
+    @PrimaryKey val id: String,
+    val registrationNumber: String?,
+    val fullName: String?,
+    val email: String?,
+    val role: String,
+    val department: String? = null
 )
 
 

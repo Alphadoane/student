@@ -128,6 +128,7 @@ fun AdminUserMgmtScreen(
         
         if (showCreateDialog) {
             var regNo by remember { mutableStateOf("") }
+            var department by remember { mutableStateOf("") }
             var isCreating by remember { mutableStateOf(false) }
             
             AlertDialog(
@@ -137,7 +138,6 @@ fun AdminUserMgmtScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Email will be auto-generated (firstname.lastname@kcau.ac.ke)", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                         OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text("Full Name") })
-                        // Email field removed
                         
                         Text("Role:", style = MaterialTheme.typography.labelMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,8 +150,14 @@ fun AdminUserMgmtScreen(
                             }
                         }
                         
-                        if (newRole == UserRole.STUDENT) {
-                            OutlinedTextField(value = regNo, onValueChange = { regNo = it }, label = { Text("Reg Number (Optional)") })
+                        // Fields based on role
+                        if (newRole == UserRole.STUDENT || newRole == UserRole.STAFF) {
+                             val label = if (newRole == UserRole.STUDENT) "Reg Number (Optional)" else "Employee ID (Optional)"
+                             OutlinedTextField(value = regNo, onValueChange = { regNo = it }, label = { Text(label) })
+                        }
+                        
+                        if (newRole == UserRole.STAFF) {
+                             OutlinedTextField(value = department, onValueChange = { department = it }, label = { Text("Department") })
                         }
                     }
                 },
@@ -161,12 +167,20 @@ fun AdminUserMgmtScreen(
                         onClick = {
                         isCreating = true
                         scope.launch {
-                            val result = repository.createUser(newName, null, newRole, if (newRole == UserRole.STUDENT) regNo.ifBlank { null } else null)
+                            val result = repository.createUser(
+                                fullName = newName, 
+                                email = null, 
+                                role = newRole, 
+                                regNumber = regNo.ifBlank { null },
+                                department = department.ifBlank { null }
+                            )
                             isCreating = false
                             if (result.isSuccess) {
                                 feedbackMessage = "User Created Successfully"
                                 showCreateDialog = false
                                 newName = ""
+                                regNo = ""
+                                department = ""
                             } else {
                                 feedbackMessage = result.exceptionOrNull()?.message ?: "Creation Failed"
                             }

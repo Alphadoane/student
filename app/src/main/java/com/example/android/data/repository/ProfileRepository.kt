@@ -19,14 +19,13 @@ class ProfileRepository(context: Context) {
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    // Convert UUID string to Long hash for Room database compatibility
-                    // Using hashCode() which converts string to int, then to long
-                    val idHash = body.id.hashCode().toLong()
                     val entity = ProfileEntity(
-                        id = idHash,
-                        admissionNo = body.admission_no ?: "",
-                        fullName = body.full_name,
-                        email = body.email
+                        id = body.id,
+                        registrationNumber = body.admission_no,
+                        fullName = body.full_name ?: "Unknown User",
+                        email = body.email ?: "",
+                        role = body.role ?: "STUDENT",
+                        department = body.course
                     )
                     profileDao.upsert(entity)
                     Result.success(Unit)

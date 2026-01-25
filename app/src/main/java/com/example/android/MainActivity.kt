@@ -91,6 +91,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import com.example.android.ui.screens.ComplaintScreen
 import com.example.android.ui.screens.admin.AdminElectionScreen
 import com.example.android.ui.screens.admission.AdmissionWizardScreen
+import com.example.android.ui.screens.staff.StaffLecturesScreen
+import com.example.android.ui.screens.virtualcampus.VCDashboardScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -119,9 +121,9 @@ class MainActivity : ComponentActivity() {
                         authRepository.getProfile().onSuccess { p ->
                              initialUser = User(
                                 id = p.id,
-                                email = p.email,
-                                firstName = p.full_name.split(" ").firstOrNull() ?: "",
-                                lastName = p.full_name.split(" ").drop(1).joinToString(" "),
+                                email = p.email ?: "",
+                                firstName = p.full_name?.split(" ")?.firstOrNull() ?: "",
+                                lastName = p.full_name?.split(" ")?.drop(1)?.joinToString(" ") ?: "",
                                 role = UserRole.fromString(p.role),
                                 regNumber = p.admission_no,
                                 course = p.course
@@ -157,9 +159,9 @@ class MainActivity : ComponentActivity() {
                                         result.second?.let { p ->
                                             initialUser = User(
                                                 id = p.id,
-                                                email = p.email,
-                                                firstName = p.full_name.split(" ").firstOrNull() ?: "",
-                                                lastName = p.full_name.split(" ").drop(1).joinToString(" "),
+                                                email = p.email ?: "",
+                                                firstName = p.full_name?.split(" ")?.firstOrNull() ?: "",
+                                                lastName = p.full_name?.split(" ")?.drop(1)?.joinToString(" ") ?: "",
                                                 role = UserRole.fromString(p.role),
                                                 regNumber = p.admission_no,
                                                 course = p.course
@@ -206,9 +208,9 @@ class MainActivity : ComponentActivity() {
                                         result.second?.let { p ->
                                             initialUser = User(
                                                 id = p.id,
-                                                email = p.email,
-                                                firstName = p.full_name.split(" ").firstOrNull() ?: "",
-                                                lastName = p.full_name.split(" ").drop(1).joinToString(" "),
+                                                email = p.email ?: "",
+                                                firstName = p.full_name?.split(" ")?.firstOrNull() ?: "",
+                                                lastName = p.full_name?.split(" ")?.drop(1)?.joinToString(" ") ?: "",
                                                 role = UserRole.fromString(p.role),
                                                 regNumber = p.admission_no,
                                                 course = p.course
@@ -372,8 +374,22 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
         composable(Routes.PROFILE) { ProfileScreen(onLogout = onLogout) }
         composable(Routes.ACADEMICS) { AcademicsScreen(onNavigate = { navController.navigate(it) }) }
         composable(Routes.FINANCE) { FinanceScreen(onNavigate = { navController.navigate(it) }) }
-        composable(Routes.VIRTUAL_CAMPUS) { VirtualCampusScreen(onNavigate = { navController.navigate(it) }) }
-        composable(Routes.LIBRARY) { LibraryScreen() }
+        composable(Routes.VIRTUAL_CAMPUS) { VirtualCampusScreen(user = initialUser, onNavigate = { navController.navigate(it) }) }
+        composable(Routes.VC_DASHBOARD) { VCDashboardScreen() }
+        composable(Routes.VC_MY_COURSES) { com.example.android.ui.screens.virtualcampus.VCMyCoursesScreen(onCourseClick = { navController.navigate(Routes.VC_UNIT_CONTENT.replace("{courseId}", it)) }) }
+        composable(Routes.VC_LECTURES) { 
+             if (initialUser?.role == UserRole.STAFF) {
+                 StaffLecturesScreen(onNavigateBack = { navController.popBackStack() })
+             } else {
+                 SimpleScreen("Lectures") 
+             }
+        }
+        composable(Routes.VC_ZOOM_ROOMS) { 
+            ZoomRoomsScreen(
+                userRole = initialUser?.role ?: UserRole.STUDENT,
+                onJoinRoom = { navController.navigate(Routes.VC_MEETING_ROOM.replace("{roomId}", it)) }
+            ) 
+        }
         composable(Routes.LIBRARY) { LibraryScreen() }
         // composable(Routes.CHAT) { ChatScreen() } // Removed in favor of Overlay
 

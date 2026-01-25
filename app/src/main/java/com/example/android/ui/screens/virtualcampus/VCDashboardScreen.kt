@@ -29,17 +29,18 @@ import com.example.android.ui.components.LoadingView
 fun VCDashboardScreen(
     repository: VirtualCampusRepository = remember { VirtualCampusRepository() }
 ) {
-    var userId by remember { mutableStateOf<String?>(null) }
+    var user by remember { mutableStateOf<com.example.android.data.network.ProfileResponse?>(null) }
     var activities by remember { mutableStateOf<Map<String, List<Map<String, Any>>>?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var selectedTab by remember { mutableStateOf(0) }
+    val tabs = listOf("Day", "Week", "Month")
 
     LaunchedEffect(Unit) {
-        val me = repository.getUserProfile("me")
-        userId = me?.id
+        user = repository.getUserProfile("me")
     }
 
-    LaunchedEffect(userId) {
-        val currentUserId = userId
+    LaunchedEffect(user) {
+        val currentUserId = user?.id
         if (currentUserId != null) {
             activities = repository.getUpcomingActivities(currentUserId)
         }
@@ -52,71 +53,139 @@ fun VCDashboardScreen(
         } else if (activities == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No Activity Data") }
         } else {
+            val isStaff = user?.role == "STAFF"
             val classes = activities!!["classes"] ?: emptyList()
-            val assignments = activities!!["assignments"] ?: emptyList()
-
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                // Header / Greeting
-                item {
-                    Text("Today's Agenda", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Stay on top of your schedule", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
-                }
-
-                // Up Next (Hero Card)
-                item {
-                    if (classes.isNotEmpty()) {
-                        val nextClass = classes[0]
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1D3762)),
-                            modifier = Modifier.fillMaxWidth().height(160.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(20.dp).fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                        Text("HAPPENING NEXT", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Text(nextClass["time"] as String, color = Color.White, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(nextClass["title"] as String, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("${nextClass["course"]} • ${nextClass["venue"]}", color = Color.White.copy(alpha = 0.8f))
+            
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (isStaff) {
+                    TabRow(selectedTabIndex = selectedTab, containerColor = Color.Transparent) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(selected = selectedTab == index, onClick = { selectedTab = index }) {
+                                Text(title, modifier = Modifier.padding(16.dp))
                             }
                         }
                     }
                 }
 
-                // Timeline
-                item {
-                    Text("Schedule", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                items(classes) { cls ->
-                    TimelineItem(
-                        time = cls["time"] as String,
-                        title = cls["title"] as String,
-                        subtitle = "${cls["course"]} @ ${cls["venue"]}",
-                        icon = Icons.Default.Class,
-                        color = Color(0xFF1976D2)
-                    )
-                }
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    if (isStaff) {
+                        // Staff Distribution View
+                        val today = java.time.LocalDate.now().dayOfWeek.name.lowercase().capitalize()
 
-                // Deadlines
-                item {
-                    Text("Upcoming Deadlines", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                items(assignments) { task ->
-                    TimelineItem(
-                        time = task["due"] as String,
-                        title = task["title"] as String,
-                        subtitle = task["course"] as String,
-                        icon = Icons.Default.Assignment,
-                        color = Color(0xFFE91E63),
-                        isDeadline = true
-                    )
+                        when (selectedTab) {
+                            0 -> { // Day
+                                item { Text("Today's Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                                val todayClasses = classes.filter { (it["day"] as? String)?.equals(today, ignoreCase = true) == true }
+                                if (todayClasses.isEmpty()) {
+                                    item { Text("No lectures scheduled for today.") }
+                                } else {
+                                    items(todayClasses) { cls ->
+                                        TimelineItem(
+                                            time = cls["time"] as String,
+                                            title = cls["title"] as String,
+                                            subtitle = "${cls["course"]} @ ${cls["venue"]}",
+                                            icon = Icons.Default.Class,
+                                            color = Color(0xFF1976D2)
+                                        )
+                                    }
+                                }
+                            }
+                            1 -> { // Week
+                                item { Text("Weekly Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                                val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+                                days.forEach { dayName ->
+                                    val dayClasses = classes.filter { (it["day"] as? String)?.equals(dayName, ignoreCase = true) == true }
+                                    if (dayClasses.isNotEmpty()) {
+                                        item { 
+                                            Text(dayName, style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
+                                            Divider(Modifier.padding(vertical = 4.dp))
+                                        }
+                                        items(dayClasses) { cls ->
+                                            TimelineItem(
+                                                time = cls["time"] as String,
+                                                title = cls["title"] as String,
+                                                subtitle = "${cls["course"]} @ ${cls["venue"]}",
+                                                icon = Icons.Default.Class,
+                                                color = Color(0xFF43A047)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            2 -> { // Month
+                                item { Text("Monthly Overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                                item {
+                                    Card(modifier = Modifier.fillMaxWidth()) {
+                                        Column(modifier = Modifier.padding(16.dp)) {
+                                            Text("Total Assigned Lectures: ${classes.size}", fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.height(8.dp))
+                                            classes.distinctBy { it["course"] }.forEach { 
+                                               Text("• ${it["course"]}: ${it["title"]}")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Original Student View
+                        val assignments = activities!!["assignments"] ?: emptyList()
+                        
+                        item {
+                            Text("Today's Agenda", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Stay on top of your schedule", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                        }
+                        
+                        item {
+                            if (classes.isNotEmpty()) {
+                                val nextClass = classes[0]
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1D3762)),
+                                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(20.dp).fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(modifier = Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                                Text("HAPPENING NEXT", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                            }
+                                            Spacer(modifier = Modifier.weight(1f))
+                                            Text(nextClass["time"] as String, color = Color.White, fontWeight = FontWeight.Bold)
+                                        }
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(nextClass["title"] as String, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text("${nextClass["course"]} • ${nextClass["venue"]}", color = Color.White.copy(alpha = 0.8f))
+                                    }
+                                }
+                            }
+                        }
+
+                        item { Text("Schedule", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                        items(classes) { cls ->
+                            TimelineItem(
+                                time = cls["time"] as String,
+                                title = cls["title"] as String,
+                                subtitle = "${cls["course"]} @ ${cls["venue"]}",
+                                icon = Icons.Default.Class,
+                                color = Color(0xFF1976D2)
+                            )
+                        }
+
+                        item { Text("Upcoming Deadlines", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                        items(assignments) { task ->
+                            TimelineItem(
+                                time = task["due"] as String,
+                                title = task["title"] as String,
+                                subtitle = task["course"] as String,
+                                icon = Icons.Default.Assignment,
+                                color = Color(0xFFE91E63),
+                                isDeadline = true
+                            )
+                        }
+                    }
                 }
             }
         }

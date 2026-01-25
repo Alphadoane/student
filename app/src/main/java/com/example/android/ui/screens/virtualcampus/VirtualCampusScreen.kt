@@ -13,13 +13,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun VirtualCampusScreen(onNavigate: (String) -> Unit) {
-    val items = listOf(
-        "Dashboard" to "vc_dashboard",
-        "My Courses" to "vc_my_courses",
-        "Lectures" to "vc_lectures",
-        "Zoom Rooms" to "vc_zoom_rooms"
+fun VirtualCampusScreen(user: com.example.android.data.model.User? = null, onNavigate: (String) -> Unit) {
+    val items = mutableListOf(
+        "Dashboard" to "vc_dashboard"
     )
+    
+    // "My Courses" is for students. Staff have "Lectures" and "Zoom Rooms"
+    if (user?.role != com.example.android.data.model.UserRole.STAFF) {
+        items.add("My Courses" to "vc_my_courses")
+    }
+    
+    items.add("Lectures" to "vc_lectures")
+    items.add("Zoom Rooms" to "vc_zoom_rooms")
     Column(
         modifier = Modifier
             .fillMaxSize()

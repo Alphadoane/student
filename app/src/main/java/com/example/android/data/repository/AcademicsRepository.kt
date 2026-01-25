@@ -95,7 +95,7 @@ class AcademicsRepository(context: Context? = null) {
          } catch (e: Exception) { emptyList() }
     }
     
-     suspend fun getExamCard(userId: String): List<Map<String, Any>> {
+    suspend fun getExamCard(userId: String): List<Map<String, Any>> {
          return try {
              val res = api.getExamCard()
              if (res.isSuccessful) {
@@ -112,6 +112,19 @@ class AcademicsRepository(context: Context? = null) {
                  emptyList()
              }
          } catch (e: Exception) { emptyList() }
+    }
+
+    suspend fun getTimetable(): Result<List<ApiService.Lecture>> {
+        return try {
+            val response = api.getTimetable()
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!.items)
+            } else {
+                Result.failure(Exception("Failed to fetch timetable: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
     
     suspend fun getUpcomingActivities(userId: String): Map<String, List<Map<String, Any>>> {

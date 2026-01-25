@@ -8,7 +8,8 @@ data class CreateUserRequest(
     @SerialName("full_name") val fullName: String,
     @SerialName("email") val email: String? = null,
     @SerialName("role") val role: String,
-    @SerialName("reg_number") val regNumber: String? = null
+    @SerialName("reg_number") val regNumber: String? = null,
+    @SerialName("department") val department: String? = null
 )
 
 @Serializable

@@ -96,6 +96,23 @@ def create_user(request):
             user.is_superuser = True
         elif role_name == 'staff':
             user.is_staff = True
+            user.save()
+            
+            # Create Lecturer Profile
+            dept_name = data.get('department', 'General')
+            emp_id = reg_number if reg_number else f"EMP-{user.id.hex[:6]}"
+            
+            # Find or create department (Simplified)
+            # Assuming ONE faculty for now or pass faculty too.
+            faculty, _ = Faculty.objects.get_or_create(name="FOCIM")
+            department, _ = Department.objects.get_or_create(name=dept_name, defaults={'faculty': faculty})
+            
+            Lecturer.objects.create(
+                user=user,
+                department=department,
+                employee_id=emp_id,
+                employment_type="Full Time"
+            )
         
         user.save()
         
@@ -356,10 +373,40 @@ def update_ticket_status(request, ticket_id):
     return Response(SupportTicketSerializer(ticket).data)
 
 # Stubs
-@api_view(["GET"])
+@api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
-def vc_zoom_rooms(request): 
-    return Response({"rooms": []})
+def vc_zoom_rooms(request):
+    if request.method == "GET":
+        # Return all rooms for now or filter by user?
+        # Mocking list
+        return Response({"rooms": [
+            {
+                "id": "room1",
+                "course_code": "SE312",
+                "course_title": "Clean Code Architecture",
+                "start_time": "10:00 AM",
+                "join_url": "https://meet.google.com/abc-defg-hij"
+            }
+        ]})
+    
+    elif request.method == "POST":
+        if not (request.user.is_staff or request.user.is_superuser):
+            return Response({"detail": "Permission denied"}, status=403)
+            
+        course_code = request.data.get('course_code')
+        title = request.data.get('title')
+        start_time = request.data.get('start_time')
+        
+        if not all([course_code, title]):
+            return Response({"detail": "Missing fields"}, status=400)
+            
+        # Logic: Create room (Mocking return)
+        import uuid
+        room_id = str(uuid.uuid4())[:8]
+        return Response({
+            "id": room_id,
+            "join_url": f"https://meet.google.com/{room_id}-mock"
+        }, status=201)
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -396,6 +443,82 @@ def academics_clearance(request):
     # stub implementation - return empty list for now
     # TODO: Implement clearance tracking when model is added
     return Response({"items": []})
+
+# --- Voting System APIs ---
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def get_timetable(request):
+    """
+    Unified timetable endpoint. 
+    If Staff -> Returns lectures they teach.
+    If Student -> Returns lectures for courses they are registered in.
+    """
+    try:
+        if request.user.is_staff and not request.user.is_superuser:
+             # Staff Timetable
+             if not hasattr(request.user, 'lecturer'):
+                 return Response({"items": []})
+             
+             lectures = Lecture.objects.filter(lecturer=request.user.lecturer)
+             return Response({"items": LectureSerializer(lectures, many=True).data})
+             
+        elif not request.user.is_staff:
+             # Student Timetable
+             student = AuthService.get_student_profile(request.user)
+             if not student: return Response({"items": []})
+             
+             # Get registered courses
+             regs = CourseRegistration.objects.filter(student=student)
+             course_ids = regs.values_list('course_id', flat=True)
+             
+             lectures = Lecture.objects.filter(course_id__in=course_ids)
+             # Also filter by semester? For now return all.
+             return Response({"items": LectureSerializer(lectures, many=True).data})
+             
+        return Response({"items": []})
+    except Exception as e:
+        logger.exception("Timetable Error")
+        return Response({"detail": str(e)}, status=500)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def admin_allocate_lecture(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    serializer = LectureSerializer(data=request.data)
+    # Note: Serializer expects course_code but model needs IDs? 
+    # Let's simplify and accept IDs in query or handle manually.
+    
+    # Better approach for admin API:
+    course_code = request.data.get('course_code')
+    emp_id = request.data.get('employee_id')
+    day = request.data.get('day')
+    start = request.data.get('start_time')
+    end = request.data.get('end_time')
+    venue = request.data.get('venue')
+    
+    if not all([course_code, emp_id, day, start, end, venue]):
+        return Response({"detail": "Missing fields"}, status=400)
+        
+    try:
+        course = Course.objects.get(code=course_code)
+        lecturer = Lecturer.objects.get(employee_id=emp_id)
+        
+        Lecture.objects.create(
+            course=course,
+            lecturer=lecturer,
+            day_of_week=day,
+            start_time=start,
+            end_time=end,
+            venue=venue
+        )
+        return Response({"detail": "Allocated successfully"}, status=201)
+    except Course.DoesNotExist:
+        return Response({"detail": "Course not found"}, status=404)
+    except Lecturer.DoesNotExist:
+        return Response({"detail": "Lecturer not found"}, status=404)
 
 # --- Voting System APIs ---
 

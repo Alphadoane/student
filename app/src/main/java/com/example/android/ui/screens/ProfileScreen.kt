@@ -58,9 +58,15 @@ fun ProfileScreen(onLogout: () -> Unit) {
         }
 
         profile?.let { p ->
-            Text(text = "Admission No: ${p.admissionNo}", modifier = Modifier.padding(top = 16.dp))
-            Text(text = "Full Name: ${p.fullName}")
-            Text(text = "Email: ${p.email}")
+            val regLabel = if (p.role == "STAFF") "Employee ID" else "Registration Number"
+            Text(text = "$regLabel: ${p.registrationNumber ?: "N/A"}", modifier = Modifier.padding(top = 16.dp))
+            Text(text = "Full Name: ${p.fullName ?: "N/A"}")
+            Text(text = "Email: ${p.email ?: "N/A"}")
+            Text(text = "Role: ${p.role}")
+            p.department?.let { 
+                val deptLabel = if (p.role == "STAFF") "Department" else "Course"
+                Text(text = "$deptLabel: $it") 
+            }
         }
 
         Button(

@@ -127,6 +127,7 @@ class Student(models.Model):
 class Lecturer(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     department = models.ForeignKey(Department, on_delete=models.CASCADE)
+    employee_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
     employment_type = models.CharField(max_length=50)
     
     class Meta:
@@ -165,6 +166,17 @@ class ExamSession(models.Model):
     
     class Meta:
         db_table = 'exam_sessions'
+
+class Lecture(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    lecturer = models.ForeignKey(Lecturer, on_delete=models.CASCADE)
+    day_of_week = models.CharField(max_length=10) # Monday, Tuesday...
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    venue = models.CharField(max_length=50)
+    
+    class Meta:
+        db_table = 'lectures'
 
 # 6. Finance
 class FeeAccount(models.Model):

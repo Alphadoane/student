@@ -50,9 +50,9 @@ class AdminRepository(context: Context? = null) {
         return null
     }
 
-    suspend fun createUser(fullName: String, email: String?, role: com.example.android.data.model.UserRole, regNumber: String?): Result<Unit> {
+    suspend fun createUser(fullName: String, email: String?, role: com.example.android.data.model.UserRole, regNumber: String?, department: String? = null): Result<Unit> {
         return try {
-            val response = api.createUser(com.example.android.data.model.CreateUserRequest(fullName, email, role.name, regNumber))
+            val response = api.createUser(com.example.android.data.model.CreateUserRequest(fullName, email, role.name, regNumber, department))
             if (response.isSuccessful) {
                 Result.success(Unit)
             } else {
@@ -67,7 +67,8 @@ class AdminRepository(context: Context? = null) {
         return try {
             val response = api.resetUserPassword(userId)
             if (response.isSuccessful) {
-                 val msg = response.body()?.get("detail") ?: "Password reset successfully"
+                val body = response.body()
+                val msg = body?.get("detail") ?: "Password reset successfully"
                 Result.success(msg)
             } else {
                 Result.failure(Exception("Failed to reset: ${response.code()}"))

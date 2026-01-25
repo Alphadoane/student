@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,30 +17,64 @@ import com.example.android.ui.components.AppScaffold
 
 @Composable
 fun TimetableScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repository = remember { com.example.android.data.repository.AcademicsRepository(context) }
+    var lectures by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<com.example.android.data.network.ApiService.Lecture>>(emptyList()) }
+    var isLoading by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    var error by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val result = repository.getTimetable()
+        if (result.isSuccess) {
+            lectures = result.getOrNull() ?: emptyList()
+        } else {
+            error = result.exceptionOrNull()?.message ?: "Failed to load timetable"
+        }
+        isLoading = false
+    }
+
     AppScaffold(title = "My Day") {
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Text("Today, 12th Oct", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        if (isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
-            
-            item {
-                TimetableItem("09:00 AM", "Intro to Java", "Lab 3", Color(0xFF1976D2), true)
+        } else if (error != null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(error!!, color = MaterialTheme.colorScheme.error)
             }
-            item {
-                TimetableItem("11:00 AM", "Data Structures", "Hall B", Color(0xFF00796B), false)
-            }
-            item {
-                TimetableItem("02:00 PM", "System Analysis", "Room 101", Color(0xFFE65100), false)
-            }
-            
-            item {
-                 Text("Tomorrow", style = MaterialTheme.typography.titleMedium, color = Color.Gray, modifier = Modifier.padding(top = 16.dp))
-            }
-             item {
-                TimetableItem("10:00 AM", "Ethics", "Online", Color(0xFF5E35B1), false)
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Group by Day if needed, but for now just list all
+                val today = java.time.LocalDate.now().dayOfWeek.name.lowercase().capitalize() // e.g. Monday
+                
+                item {
+                    Text("Timetable", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+                
+                if (lectures.isEmpty()) {
+                    item {
+                        Text("No classes scheduled.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                    }
+                } else {
+                    // Simple heuristic for current: if day matches and time is close.
+                    // For now, just show daily color coding.
+                    val colors = listOf(Color(0xFF1976D2), Color(0xFF00796B), Color(0xFFE65100), Color(0xFF5E35B1))
+                    
+                    lectures.forEachIndexed { index, lecture ->
+                         item {
+                            TimetableItem(
+                                time = "${lecture.startTime} - ${lecture.endTime}",
+                                title = "${lecture.courseCode}: ${lecture.courseName}",
+                                venue = "${lecture.venue} (${lecture.dayOfWeek})",
+                                color = colors[index % colors.size],
+                                isCurrent = lecture.dayOfWeek.equals(today, ignoreCase = true)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

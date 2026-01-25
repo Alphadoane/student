@@ -46,8 +46,21 @@ class UserProfileSerializer(serializers.ModelSerializer):
         if obj.is_staff: return "STAFF"
         return "USER"
 
-    def get_admission_no(self, obj): return None
-    def get_course(self, obj): return None
+    def get_admission_no(self, obj):
+        if obj.is_staff and not obj.is_superuser:
+            try:
+                return obj.lecturer.employee_id
+            except:
+                return None
+        return None
+
+    def get_course(self, obj): 
+        if obj.is_staff and not obj.is_superuser:
+            try:
+                return obj.lecturer.department.name
+            except:
+                return None
+        return None
 
 class CourseRegistrationSerializer(serializers.ModelSerializer):
     course_code = serializers.CharField(source='course.code')
@@ -131,3 +144,11 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = ['receipt_no', 'amount', 'date', 'description']
+
+class LectureSerializer(serializers.ModelSerializer):
+    course_code = serializers.CharField(source='course.code')
+    course_name = serializers.CharField(source='course.name')
+    
+    class Meta:
+        model = Lecture
+        fields = ['id', 'course_code', 'course_name', 'day_of_week', 'start_time', 'end_time', 'venue']

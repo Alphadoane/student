@@ -34,6 +34,7 @@ data class ZoomRoomUi(val id: String, val courseCode: String, val courseTitle: S
 
 @Composable
 fun ZoomRoomsScreen(
+    userRole: com.example.android.data.model.UserRole = com.example.android.data.model.UserRole.STUDENT,
     onJoinRoom: (String) -> Unit = {},
     repository: com.example.android.data.repository.VirtualCampusRepository = remember { com.example.android.data.repository.VirtualCampusRepository() }
 ) {
@@ -55,15 +56,27 @@ fun ZoomRoomsScreen(
         }
     }
 
+    var showCreateDialog by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val isStaff = userRole == com.example.android.data.model.UserRole.STAFF || userRole == com.example.android.data.model.UserRole.ADMIN
+
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Zoom Rooms (Live)")
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("Zoom Rooms (Live)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.weight(1f))
+            if (isStaff) {
+                IconButton(onClick = { showCreateDialog = true }) {
+                    Icon(Icons.Default.VideoCameraFront, contentDescription = "Create Room", tint = Color(0xFFC62828))
+                }
+            }
+        }
         
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             items(rooms) { room ->
-                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(2.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text("${room.courseCode} - ${room.courseTitle}")
-                        Text("Starts: ${room.startTime}")
+                        Text("${room.courseCode} - ${room.courseTitle}", fontWeight = FontWeight.Bold)
+                        Text("Starts: ${room.startTime}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             Button(onClick = {
                                 // Request camera and mic permissions at runtime if needed, then open URL
@@ -73,6 +86,11 @@ fun ZoomRoomsScreen(
                                 
                                 if (needed.isEmpty()) {
                                     onJoinRoom(room.id)
+                                    // Fallback if URL is helpful
+                                    if (room.joinUrl.isNotEmpty()) {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(room.joinUrl))
+                                        context.startActivity(intent)
+                                    }
                                 } else {
                                     needed.forEach { perm ->
                                         when (perm) {
@@ -80,13 +98,50 @@ fun ZoomRoomsScreen(
                                             Manifest.permission.RECORD_AUDIO -> micPermissionLauncher.launch(perm)
                                         }
                                     }
-                                    onJoinRoom(room.id)
                                 }
-                            }) { Text("Join") }
+                            }) { Text("Join Meeting") }
                         }
                     }
                 }
             }
+        }
+        
+        if (showCreateDialog) {
+            var courseCode by remember { mutableStateOf("") }
+            var title by remember { mutableStateOf("") }
+            var time by remember { mutableStateOf("Today, 10:00 AM") }
+            var isCreating by remember { mutableStateOf(false) }
+
+            AlertDialog(
+                onDismissRequest = { showCreateDialog = false },
+                title = { Text("Schedule New Meeting") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = courseCode, onValueChange = { courseCode = it }, label = { Text("Course Code (e.g. SE312)") })
+                        OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Meeting Title") })
+                        OutlinedTextField(value = time, onValueChange = { time = it }, label = { Text("Start Time") })
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = !isCreating && courseCode.isNotBlank() && title.isNotBlank(),
+                        onClick = {
+                            isCreating = true
+                            scope.launch {
+                                val result = repository.createZoomRoom(courseCode, title, time)
+                                isCreating = false
+                                if (result.isSuccess) {
+                                    showCreateDialog = false
+                                    // Refresh should happen via collection
+                                }
+                            }
+                        }
+                    ) {
+                        if (isCreating) CircularProgressIndicator(modifier = Modifier.size(16.dp)) else Text("Create")
+                    }
+                },
+                dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }
+            )
         }
     }
 }
