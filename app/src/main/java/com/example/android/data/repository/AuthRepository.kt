@@ -99,4 +99,29 @@ class AuthRepository(private val context: Context) {
             Result.failure(e)
         }
     }
+    suspend fun requestPasswordReset(email: String): Result<String> {
+        return try {
+            val response = api.requestPasswordReset(com.example.android.data.network.PasswordResetRequest(email))
+            if (response.isSuccessful) {
+                Result.success(response.body()?.detail ?: "Code sent if account exists")
+            } else {
+                Result.failure(Exception(response.errorBody()?.string() ?: "Request failed"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun verifyPasswordReset(email: String, otp: String, newPass: String): Result<String> {
+        return try {
+            val response = api.verifyPasswordReset(com.example.android.data.network.PasswordResetVerify(email, otp, newPass))
+            if (response.isSuccessful) {
+                Result.success(response.body()?.detail ?: "Password reset successfully")
+            } else {
+                Result.failure(Exception(response.errorBody()?.string() ?: "Reset failed"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

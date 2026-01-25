@@ -25,8 +25,8 @@ object NetworkModule {
     // 2) Example LAN IP of dev machine
     // 3) Localhost (for adb reverse setups)
     private val BASE_URLS: List<String> = listOf(
-        "http://10.21.167.10:8000/api/",
-        "http://10.0.2.2:8000/api/" 
+        "http://10.0.2.2:8000/api/",
+        "http://10.21.167.10:8000/api/"
     )
     
     private val json = Json {

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AppScaffold(
     title: String,
+    navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
@@ -51,6 +52,7 @@ fun AppScaffold(
                         fontWeight = FontWeight.Bold
                     ) 
                 },
+                navigationIcon = navigationIcon,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurface 

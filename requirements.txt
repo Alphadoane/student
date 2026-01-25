@@ -1,4 +1,0 @@
-# This project uses a Node.js backend (backend/). No Python dependencies are required.
-# Add Python packages here only if you later add Python tooling.
-
-

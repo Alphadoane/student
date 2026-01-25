@@ -26,6 +26,11 @@ urlpatterns = [
     path("virtual/zoom-rooms", views.vc_zoom_rooms),
     path("academics/timetable", views.get_timetable),
     path("admin/academics/allocate", views.admin_allocate_lecture),
+    path("admin/academics/allocate/options", views.admin_allocation_options),
+    
+    # CourseWork & Submissions
+    path("academics/assignments", views.lecturer_course_work),
+    path("academics/assignments/<int:work_id>/submit", views.student_submit_work),
     
     # Missing academic endpoints
     path("academics/exam-audit", views.academics_exam_audit),
@@ -47,5 +52,7 @@ urlpatterns = [
 
     # Password Management
     path("auth/password/change", views.change_password),
+    path("auth/password/reset-request", views.request_password_reset),
+    path("auth/password/reset-confirm", views.verify_otp_and_reset),
     path("admin/users/<uuid:user_id>/reset-password", views.reset_password),
 ]

@@ -82,7 +82,7 @@ class NetworkTest {
     @Test
     fun testVotingEndpoint() = runBlocking {
         try {
-            val response = apiService.listElections()
+            val response = apiService.getElections()
             
             // We expect either 200 (success) or 401 (unauthorized)
             assertTrue(

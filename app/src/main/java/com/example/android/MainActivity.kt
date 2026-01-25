@@ -88,6 +88,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ArrowBack
 import com.example.android.ui.screens.ComplaintScreen
 import com.example.android.ui.screens.admin.AdminElectionScreen
 import com.example.android.ui.screens.admission.AdmissionWizardScreen
@@ -237,6 +238,8 @@ class MainActivity : ComponentActivity() {
 
 
 
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser: User? = null, onLogout: () -> Unit, onImpersonate: (String) -> Unit) {
@@ -248,22 +251,29 @@ private fun AppScaffoldWithDrawer(navController: NavHostController, initialUser:
         return
     }
     
+    val role = initialUser.role ?: UserRole.STUDENT
+    
+    // For Admin, remove the drawer/outer scaffold completely
+    if (role == UserRole.ADMIN) {
+        AppNavHost(
+            navController = navController,
+            initialUser = initialUser,
+            onLogout = onLogout,
+            onImpersonate = onImpersonate,
+            modifier = Modifier.fillMaxSize()
+        )
+        return
+    }
+    
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     
-    // Dynamic Menu Items based on Role
-    val role = initialUser?.role ?: UserRole.STUDENT
+    // Dynamic Menu Items (Admin removed from here as it bypasses this)
     val items = when (role) {
-        UserRole.ADMIN -> listOf(
-            "Admin Console" to Routes.HOME,
-            "Profile" to Routes.PROFILE,
-            "Library" to Routes.LIBRARY,
-            "Complaints" to Routes.COMPLAINTS
-        )
         UserRole.STAFF -> listOf(
             "Home" to Routes.HOME,
             "Profile" to Routes.PROFILE,
-            "My Courses" to "staff_courses", // Direct route to staff courses
+            "My Courses" to "staff_courses",
             "Virtual Campus" to Routes.VIRTUAL_CAMPUS,
             "Library" to Routes.LIBRARY,
             "Complaints" to Routes.COMPLAINTS
@@ -357,7 +367,13 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
                  UserRole.ADMIN -> {
                      com.example.android.ui.screens.admin.AdminDashboardScreen(
                          user = initialUser, 
-                         onNavigate = { navController.navigate(it) }
+                         onNavigate = { 
+                             if (it == "logout") {
+                                 onLogout()
+                             } else {
+                                 navController.navigate(it) 
+                             }
+                         }
                      )
                  }
                  UserRole.STAFF -> {
@@ -371,7 +387,22 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
                  }
              }
         }
-        composable(Routes.PROFILE) { ProfileScreen(onLogout = onLogout) }
+        composable(Routes.PROFILE) { 
+            if (initialUser?.role == UserRole.ADMIN) {
+                com.example.android.ui.components.AppScaffold(
+                    title = "Profile",
+                    navigationIcon = {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                ) {
+                     ProfileScreen(onLogout = onLogout)
+                }
+            } else {
+                ProfileScreen(onLogout = onLogout) 
+            }
+        }
         composable(Routes.ACADEMICS) { AcademicsScreen(onNavigate = { navController.navigate(it) }) }
         composable(Routes.FINANCE) { FinanceScreen(onNavigate = { navController.navigate(it) }) }
         composable(Routes.VIRTUAL_CAMPUS) { VirtualCampusScreen(user = initialUser, onNavigate = { navController.navigate(it) }) }

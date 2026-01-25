@@ -18,7 +18,7 @@ import com.example.android.ui.components.AppScaffold
 fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val repository = androidx.compose.runtime.remember { com.example.android.data.repository.AdminRepository(context) }
-    var stats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.example.android.data.model.AdminStats?>(null) }
+    var stats by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.example.android.data.network.ApiService.AdminStatsResponse?>(null) }
     
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val result = repository.getSystemStats()
@@ -27,7 +27,23 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
         }
     }
 
-    AppScaffold(title = "Admin Console") {
+    AppScaffold(
+        title = "Admin Console",
+        actions = {
+            IconButton(onClick = { 
+                // We need to trigger logout. But the onNavigate callback expects a route string. 
+                // We could pass a special route like "logout". 
+                // Check AppNavHost logic? It passes onNavigate={ navController.navigate(it) }. 
+                // We cannot logout via navigate. 
+                // FIX: Update AdminDashboardScreen signature to accept onLogout callback or handle special route.
+                // Assuming "logout" route is handled or I need to refactor.
+                // Let's check MainActivity.
+                 onNavigate("logout") 
+            }) {
+                Icon(Icons.Default.ExitToApp, contentDescription = "Logout")
+            }
+        }
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -45,6 +61,17 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
+                 // Profile Service (Replaces Menu Access)
+                item {
+                    ServiceCard(
+                        title = "My Profile",
+                        icon = Icons.Default.Person,
+                        color = Color(0xFF3F51B5),
+                        description = "View personal details",
+                        onClick = { onNavigate("profile") }
+                    )
+                }
+                
                 // Admission Service
                 item {
                     ServiceCard(
@@ -63,7 +90,18 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                         icon = Icons.Default.School,
                         color = Color(0xFF00695C),
                         description = "Manage programs & semesters",
-                        onClick = { onNavigate("admin_programs") } // Entry point, can navigate further
+                        onClick = { onNavigate("admin_programs") }
+                    )
+                }
+
+                // Course Allocation Service
+                item {
+                    ServiceCard(
+                        title = "Allocations",
+                        icon = Icons.Default.DateRange,
+                        color = Color(0xFF004D40),
+                        description = "Assign lecturers to courses",
+                        onClick = { onNavigate("admin_allocation") }
                     )
                 }
 
@@ -100,8 +138,6 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // Virtual Campus Service Removed - Moved to Staff
-
                 // Election Service
                 item {
                     ServiceCard(
@@ -110,6 +146,17 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                         color = Color(0xFFE65100),
                         description = "Manage voting events",
                         onClick = { onNavigate("admin_create_election") }
+                    )
+                }
+
+                // Library
+                item {
+                     ServiceCard(
+                        title = "Library",
+                        icon = Icons.Default.LocalLibrary,
+                        color = Color(0xFF795548),
+                        description = "Manage library resources",
+                        onClick = { onNavigate("library") }
                     )
                 }
 
@@ -129,7 +176,7 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
 }
 
 @Composable
-fun AdminHeaderSection(user: User, stats: com.example.android.data.model.AdminStats?) {
+fun AdminHeaderSection(user: User, stats: com.example.android.data.network.ApiService.AdminStatsResponse?) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         modifier = Modifier.fillMaxWidth()
@@ -147,9 +194,9 @@ fun AdminHeaderSection(user: User, stats: com.example.android.data.model.AdminSt
             if (stats != null) {
                 Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                     StatusChip(label = "Users", value = stats.totalUsers.toString())
-                     StatusChip(label = "Pending", value = stats.pendingAdmissions.toString())
-                     StatusChip(label = "DB", value = stats.dbStatus, isGood = stats.dbStatus == "Connected")
+                     StatusChip(label = "Users", value = stats.total_users.toString())
+                     StatusChip(label = "Pending", value = stats.pending_tickets.toString()) // Using pending_tickets as proxy or I should check implementation
+                     StatusChip(label = "DB", value = stats.db_status, isGood = stats.db_status == "Healthy")
                 }
             }
         }

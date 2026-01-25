@@ -1,13 +1,14 @@
 package com.example.android
 
 import com.example.android.data.network.ApiService
-import com.example.android.data.network.NetworkModule
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import okhttp3.MediaType.Companion.toMediaType
+import kotlinx.serialization.json.Json
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import org.junit.Test
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 class LoginTest {
@@ -21,10 +22,12 @@ class LoginTest {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
     
+    private val networkJson = Json { ignoreUnknownKeys = true }
+
     private val testApi = Retrofit.Builder()
         .baseUrl(baseUrl)
         .client(client)
-        .addConverterFactory(GsonConverterFactory.create())
+        .addConverterFactory(networkJson.asConverterFactory("application/json".toMediaType()))
         .build()
         .create(ApiService::class.java)
     

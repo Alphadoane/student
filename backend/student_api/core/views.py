@@ -225,7 +225,7 @@ def academics_course_work(request):
     if not student: return Response({"detail": "No profile"}, status=404)
     
     grades = Grade.objects.filter(registration__student=student)
-    serializer = CourseWorkSerializer(grades, many=True)
+    serializer = StudentGradeSerializer(grades, many=True)
     return Response({"items": serializer.data})
 
 @api_view(["GET"])
@@ -520,6 +520,62 @@ def admin_allocate_lecture(request):
     except Lecturer.DoesNotExist:
         return Response({"detail": "Lecturer not found"}, status=404)
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def admin_allocation_options(request):
+    """Returns options for creating allocations"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return Response({"detail": "Permission denied"}, status=403)
+        
+    courses = Course.objects.all()
+    lecturers = Lecturer.objects.all()
+    
+    return Response({
+        "courses": CourseOptionSerializer(courses, many=True).data,
+        "lecturers": LecturerOptionSerializer(lecturers, many=True).data
+    })
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def lecturer_course_work(request):
+    """Lecturer: Create/List Assignments"""
+    user = request.user
+    if not (user.is_staff and hasattr(user, 'lecturer')):
+        return Response({"detail": "Only lecturers can access this"}, status=403)
+        
+    if request.method == "GET":
+        # Return work created by this lecturer
+        work = CourseWork.objects.filter(lecturer=user.lecturer).order_by('-created_at')
+        return Response(CourseWorkSerializer(work, many=True).data)
+        
+    elif request.method == "POST":
+        serializer = CourseWorkSerializer(data=request.data)
+        if serializer.is_valid():
+            # Auto-assign lecturer
+            serializer.save(lecturer=user.lecturer)
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def student_submit_work(request, work_id):
+    """Student: Submit Assignment"""
+    student = AuthService.get_student_profile(request.user)
+    if not student: 
+        return Response({"detail": "Students only"}, status=403)
+        
+    work = get_object_or_404(CourseWork, id=work_id)
+    
+    # Check if duplicate
+    if Submission.objects.filter(student=student, course_work=work).exists():
+        return Response({"detail": "Already submitted"}, status=400)
+        
+    serializer = SubmissionSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save(student=student, course_work=work)
+        return Response(serializer.data, status=201)
+    return Response(serializer.errors, status=400)
+
 # --- Voting System APIs ---
 
 @api_view(["GET", "POST"])
@@ -680,3 +736,79 @@ def reset_password(request, user_id):
         return Response({"detail": f"Password reset to default for {user.email}"})
     except User.DoesNotExist:
         return Response({"detail": "User not found"}, status=404)
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def request_password_reset(request):
+    """
+    Public endpoint. Generates OTP and logs it.
+    """
+    serializer = PasswordResetRequestSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=400)
+    
+    email = serializer.validated_data['email']
+    try:
+        user = User.objects.get(email=email)
+        
+        # Generate 6-digit OTP
+        import random
+        otp_code = f"{random.randint(100000, 999999)}"
+        
+        # Invalidate old OTPs
+        PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+        
+        # Create new OTP
+        PasswordResetOTP.objects.create(user=user, otp_code=otp_code)
+        
+        # MOCK EMAIL SENDER (Log to console)
+        logger.info(f"============================================")
+        logger.info(f" PASSWORD RESET REQUEST FOR: {email}")
+        logger.info(f" OTP CODE: {otp_code}")
+        logger.info(f"============================================")
+        
+        return Response({"detail": "If an account exists, a reset code has been sent."})
+        
+    except User.DoesNotExist:
+        # Security: Don't reveal user existence
+        return Response({"detail": "If an account exists, a reset code has been sent."})
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def verify_otp_and_reset(request):
+    """
+    Public endpoint. Verifies OTP and resets password.
+    """
+    serializer = PasswordResetVerifySerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=400)
+        
+    email = serializer.validated_data['email']
+    otp_code = serializer.validated_data['otp_code']
+    new_password = serializer.validated_data['new_password']
+    
+    try:
+        user = User.objects.get(email=email)
+        
+        # Check for valid OTP
+        otp_record = PasswordResetOTP.objects.filter(
+            user=user, 
+            otp_code=otp_code, 
+            is_used=False
+        ).order_by('-created_at').first()
+        
+        if not otp_record or not otp_record.is_valid():
+            return Response({"detail": "Invalid or expired OTP"}, status=400)
+            
+        # Reset Password
+        user.set_password(new_password)
+        user.save()
+        
+        # Mark OTP as used
+        otp_record.is_used = True
+        otp_record.save()
+        
+        return Response({"detail": "Password reset successfully. Please login."})
+        
+    except User.DoesNotExist:
+        return Response({"detail": "Invalid request"}, status=400)

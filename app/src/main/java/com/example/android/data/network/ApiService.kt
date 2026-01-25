@@ -64,7 +64,7 @@ interface ApiService {
     suspend fun getUsers(): Response<List<UserDto>>
     
     @GET("admin/stats")
-    suspend fun getAdminStats(): Response<com.example.android.data.model.AdminStats>
+    suspend fun getAdminStats(): Response<AdminStatsResponse>
 
     @POST("admin/broadcast/send")
     suspend fun sendBroadcast(@Body request: BroadcastRequest): Response<Unit>
@@ -126,6 +126,13 @@ interface ApiService {
     
     @POST("auth/password/change")
     suspend fun changePassword(@Body request: ChangePasswordRequest): Response<Unit>
+
+    @POST("auth/password/reset-request")
+    suspend fun requestPasswordReset(@Body request: PasswordResetRequest): Response<ApiResponse>
+
+    @POST("auth/password/reset-confirm")
+    suspend fun verifyPasswordReset(@Body request: PasswordResetVerify): Response<ApiResponse>
+
 
     @POST("admin/users/{userId}/reset-password")
     suspend fun resetUserPassword(@Path("userId") userId: String): Response<Map<String, String>>
@@ -355,6 +362,58 @@ interface ApiService {
         @retrofit2.http.Part("document_type") type: okhttp3.RequestBody
     ): Response<Map<String, String>>
 
+    @Serializable
+    data class AdminStatsResponse(
+        val total_users: Int,
+        val students: Int,
+        val staff: Int,
+        val active_elections: Int,
+        val pending_tickets: Int,
+        val db_status: String
+    )
+
+    @Serializable
+    data class AllocationOptionsResponse(
+        val courses: List<CourseOption>,
+        val lecturers: List<LecturerOption>
+    )
+
+    @Serializable
+    data class CourseOption(val id: Int, val code: String, val name: String)
+
+    @Serializable
+    data class LecturerOption(val user_id: String, val employee_id: String?, val name: String)
+
+    @Serializable
+    data class AllocateLectureRequest(
+        val course_code: String, 
+        val employee_id: String,
+        val day: String,
+        val start_time: String,
+        val end_time: String,
+        val venue: String
+    )
+    
+    @GET("admin/academics/allocate/options")
+    suspend fun getAllocationOptions(): Response<AllocationOptionsResponse>
+
+    @POST("admin/academics/allocate")
+    suspend fun allocateLecture(@Body request: AllocateLectureRequest): Response<Unit>
+
+    // CourseWork 
+    @Serializable
+    data class CourseWork(
+        val id: Int,
+        val course_name: String,
+        val lecturer_name: String,
+        val title: String,
+        val description: String,
+        val max_marks: Double,
+        val due_date: String
+    )
+    
+    @GET("academics/assignments")
+    suspend fun getAssignments(): Response<List<CourseWork>>
 }
 
 @Serializable
@@ -369,3 +428,13 @@ data class ChangePasswordRequest(
     val old_password: String,
     val new_password: String
 )
+
+@Serializable
+data class PasswordResetRequest(val email: String)
+
+@Serializable
+data class PasswordResetVerify(val email: String, val otp_code: String, val new_password: String)
+
+@Serializable
+data class ApiResponse(val detail: String) // Generic response wrapper
+

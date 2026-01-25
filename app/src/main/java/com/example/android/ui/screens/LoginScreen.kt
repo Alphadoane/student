@@ -56,6 +56,7 @@ fun LoginScreen(
     var errorMessage by rememberSaveable { mutableStateOf("") }
     var isLoading by rememberSaveable { mutableStateOf(false) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var showForgotPasswordDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Background image
@@ -299,25 +300,11 @@ fun LoginScreen(
                         }
                     }
 
-                    TextButton(
-                        onClick = {
-                            isSignUpMode = !isSignUpMode
-                            errorMessage = ""
-                            email = ""
-                            password = ""
-                            fullName = ""
-                            admissionNo = ""
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    ) {
-                        Text(
-                            if (isSignUpMode) "Already have an account? Sign In" else "Don't have an account? Sign Up",
-                            color = Color(0xFF1D3762)
-                        )
-                    }
+
+
 
                     if (!isSignUpMode) {
-                        TextButton(onClick = { /* Handle forgot password */ }) {
+                        TextButton(onClick = { showForgotPasswordDialog = true }) {
                             Text(
                                 "Forgot Password?",
                                 color = Color(0xFFB00020)
@@ -359,8 +346,148 @@ fun LoginScreen(
                 TrackApplicationDialog(onDismiss = { showTrackDialog = false })
             }
         }
+        
+        if (showForgotPasswordDialog) {
+            ForgotPasswordDialog(
+                onDismiss = { showForgotPasswordDialog = false },
+                authRepository = com.example.android.data.repository.AuthRepository(androidx.compose.ui.platform.LocalContext.current) // In a real app, inject this
+            )
+        }
     }
 
+}
+
+@Composable
+fun ForgotPasswordDialog(onDismiss: () -> Unit, authRepository: com.example.android.data.repository.AuthRepository) {
+    var step by remember { mutableStateOf(1) } // 1: Email, 2: OTP, 3: New Password
+    var email by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(when(step) {
+            1 -> "Reset Password"
+            2 -> "Enter OTP"
+            3 -> "Set New Password"
+            else -> "Reset Password"
+        })},
+        text = {
+            Column {
+                if (successMessage != null) {
+                    Text(successMessage!!, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                }
+                if (error != null) {
+                    Text(error!!, color = Color.Red, modifier = Modifier.padding(bottom = 8.dp))
+                }
+                
+                when (step) {
+                    1 -> {
+                        Text("Enter your email address to receive a temporary reset code.")
+                        OutlinedTextField(
+                            value = email, 
+                            onValueChange = { email = it; error = null },
+                            label = { Text("Email Address") },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        )
+                    }
+                    2 -> {
+                        Text("Enter the 6-digit code sent to your email (Check server logs in demo).")
+                        OutlinedTextField(
+                            value = otp,
+                            onValueChange = { otp = it; error = null },
+                            label = { Text("OTP Code") },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        )
+                    }
+                    3 -> {
+                        Text("Enter your new password.")
+                        OutlinedTextField(
+                            value = newPassword,
+                            onValueChange = { newPassword = it; error = null },
+                            label = { Text("New Password") },
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        )
+                    }
+                }
+                
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp))
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    scope.launch {
+                        isLoading = true
+                        error = null
+                        successMessage = null
+                        
+                        when (step) {
+                            1 -> { // Request OTP
+                                if (email.isBlank()) {
+                                    error = "Email required"
+                                    isLoading = false
+                                    return@launch
+                                }
+                                val res = authRepository.requestPasswordReset(email)
+                                if (res.isSuccess) {
+                                    successMessage = res.getOrNull()
+                                    step = 2
+                                } else {
+                                    error = res.exceptionOrNull()?.message ?: "Request failed"
+                                }
+                            }
+                            2 -> { // Verify OTP (Locally transition or verify on next step? Backend verifies on reset. 
+                                   // Ideally we verify OTP first or just send all in step 3. 
+                                   // Our API verifyPasswordReset does both. So let's just move to step 3 to collect password.
+                                   if (otp.length < 6) {
+                                        error = "Invalid OTP length"
+                                        isLoading = false
+                                        return@launch
+                                   }
+                                   step = 3
+                            }
+                            3 -> { // Reset
+                                if (newPassword.length < 6) {
+                                    error = "Password too short"
+                                    isLoading = false
+                                    return@launch
+                                }
+                                val res = authRepository.verifyPasswordReset(email, otp, newPassword)
+                                if (res.isSuccess) {
+                                    // Success!
+                                    successMessage = "Password reset successfully!"
+                                    kotlinx.coroutines.delay(1500)
+                                    onDismiss()
+                                } else {
+                                    error = res.exceptionOrNull()?.message ?: "Reset failed"
+                                }
+                            }
+                        }
+                        isLoading = false
+                    }
+                },
+                enabled = !isLoading
+            ) {
+                Text(when(step) {
+                    1 -> "Send Code"
+                    2 -> "Next"
+                    3 -> "Reset Password"
+                    else -> "Submit"
+                })
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable

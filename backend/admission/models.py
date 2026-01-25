@@ -32,7 +32,7 @@ class AdmissionApplication(models.Model):
     application_date = models.DateTimeField(default=timezone.now)
     application_id = models.CharField(max_length=20, unique=True, blank=True) # e.g., APP/2026/0001
     application_id = models.CharField(max_length=20, unique=True, blank=True) # e.g., APP/2026/0001
-    current_phase = models.CharField(max_length=20, choices=PHASE_CHOICES, default=PHASE_DRAFT)
+    current_phase = models.CharField(max_length=20, choices=PHASE_CHOICES, default=PHASE_DRAFT, db_index=True)
     rejection_reason = models.TextField(blank=True, null=True)
     
     # 1. Personal Identity (The "Seed" of Identity)

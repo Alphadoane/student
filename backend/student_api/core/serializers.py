@@ -76,7 +76,7 @@ class CourseRegistrationSerializer(serializers.ModelSerializer):
     def get_status(self, obj):
         return "Registered"
 
-class CourseWorkSerializer(serializers.ModelSerializer):
+class StudentGradeSerializer(serializers.ModelSerializer):
     course_code = serializers.CharField(source='registration.course.code')
     assignment = serializers.SerializerMethodField()
     marks = serializers.FloatField(source='score')
@@ -99,6 +99,37 @@ class CourseWorkSerializer(serializers.ModelSerializer):
         
     def get_status(self, obj):
         return "Graded" if obj.approved else "Pending"
+
+class CourseWorkSerializer(serializers.ModelSerializer):
+    lecturer_name = serializers.CharField(source='lecturer.user.first_name', read_only=True)
+    course_name = serializers.CharField(source='course.name', read_only=True)
+    
+    class Meta:
+        model = CourseWork
+        fields = ['id', 'course', 'course_name', 'lecturer', 'lecturer_name', 'title', 'description', 'max_marks', 'due_date', 'created_at']
+
+class SubmissionSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source='student.user.first_name', read_only=True)
+    admission_no = serializers.CharField(source='student.admission_number', read_only=True)
+    
+    class Meta:
+        model = Submission
+        fields = ['id', 'course_work', 'student', 'student_name', 'admission_no', 'file', 'submitted_at', 'score', 'remarks']
+        read_only_fields = ['submitted_at']
+
+class CourseOptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = ['id', 'code', 'name']
+
+class LecturerOptionSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+    class Meta:
+        model = Lecturer
+        fields = ['user_id', 'employee_id', 'name']
+    
+    def get_name(self, obj):
+        return f"{obj.user.first_name} {obj.user.last_name}"
 
 class ExamSessionSerializer(serializers.ModelSerializer):
     course_code = serializers.CharField(source='course.code')

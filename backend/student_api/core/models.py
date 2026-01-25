@@ -154,6 +154,30 @@ class Grade(models.Model):
     class Meta:
         db_table = 'grades'
 
+class CourseWork(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    lecturer = models.ForeignKey(Lecturer, on_delete=models.CASCADE)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    max_marks = models.DecimalField(max_digits=5, decimal_places=2)
+    due_date = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'course_work'
+
+class Submission(models.Model):
+    course_work = models.ForeignKey(CourseWork, related_name='submissions', on_delete=models.CASCADE)
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    file = models.FileField(upload_to='submissions/%Y/%m/', blank=True, null=True)
+    submitted_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    remarks = models.TextField(blank=True)
+
+    class Meta:
+        db_table = 'submissions'
+        unique_together = ('course_work', 'student')
+
 # Exams
 class ExamSession(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
@@ -223,9 +247,9 @@ class SupportTicket(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
     category = models.CharField(max_length=50)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='open')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='open', db_index=True)
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='medium')
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
@@ -244,7 +268,7 @@ class TicketMessage(models.Model):
 class Election(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True, db_index=True)
     start_date = models.DateTimeField(default=timezone.now)
     end_date = models.DateTimeField(null=True, blank=True)
     
@@ -298,3 +322,17 @@ class Broadcast(models.Model):
     class Meta:
         db_table = 'broadcasts'
         ordering = ['-created_at']
+
+class PasswordResetOTP(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    otp_code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_used = models.BooleanField(default=False)
+    
+    class Meta:
+        db_table = 'password_reset_otps'
+    
+    def is_valid(self):
+        # Valid for 15 minutes
+        from django.utils import timezone
+        return not self.is_used and (timezone.now() - self.created_at).total_seconds() < 900

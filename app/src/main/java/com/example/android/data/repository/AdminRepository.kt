@@ -14,7 +14,7 @@ class AdminRepository(context: Context? = null) {
         NetworkModule.apiInstance ?: throw IllegalStateException("API not initialized. Call StudentRepository.init(context)")
     }
 
-    suspend fun getSystemStats(): Result<com.example.android.data.model.AdminStats> {
+    suspend fun getSystemStats(): Result<ApiService.AdminStatsResponse> {
         return try {
             val response = api.getAdminStats()
             if (response.isSuccessful && response.body() != null) {
@@ -32,6 +32,32 @@ class AdminRepository(context: Context? = null) {
     suspend fun endSemester(semesterId: String): Result<Unit> = Result.success(Unit)
     suspend fun createUnit(code: String, title: String, department: String): Result<String> = Result.success(code)
     suspend fun getUnits(): List<Map<String, Any>> = emptyList()
+    suspend fun getOptions(): Result<ApiService.AllocationOptionsResponse> {
+        return try {
+            val response = api.getAllocationOptions()
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
+            } else {
+                Result.failure(Exception("Failed to fetch options"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun allocateLecture(req: ApiService.AllocateLectureRequest): Result<Unit> {
+        return try {
+            val response = api.allocateLecture(req)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Allocation failed: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun assignLecturerToUnit(unitCode: String, lecturerId: String, lecturerName: String): Result<Unit> = Result.success(Unit)
     suspend fun getAllTransactions(limit: Long = 50): List<Map<String, Any>> = emptyList()
     suspend fun verifyTransaction(transactionId: String, adminId: String): Result<Unit> = Result.success(Unit)
