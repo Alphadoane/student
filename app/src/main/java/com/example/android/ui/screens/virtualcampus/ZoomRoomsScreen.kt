@@ -30,7 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.example.android.util.ZoomClient
 
-data class ZoomRoomUi(val id: String, val courseCode: String, val courseTitle: String, val startTime: String, val joinUrl: String)
+data class ZoomRoomUi(val id: String, val courseCode: String, val courseTitle: String, val startTime: String, val joinUrl: String, val hostUrl: String? = null, val isHost: Boolean = false)
 
 @Composable
 fun ZoomRoomsScreen(
@@ -51,7 +51,9 @@ fun ZoomRoomsScreen(
                 courseCode = r["course_code"] as? String ?: "",
                 courseTitle = r["course_title"] as? String ?: "",
                 startTime = (r["start_time"] as? String) ?: "",
-                joinUrl = r["join_url"] as? String ?: ""
+                joinUrl = r["join_url"] as? String ?: "",
+                hostUrl = r["host_url"] as? String,
+                isHost = r["is_host"] as? Boolean ?: false
             )
         }
     }
@@ -79,27 +81,10 @@ fun ZoomRoomsScreen(
                         Text("Starts: ${room.startTime}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             Button(onClick = {
-                                // Request camera and mic permissions at runtime if needed, then open URL
-                                val needed = mutableListOf<String>()
-                                if (androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.CAMERA)
-                                if (androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO)
-                                
-                                if (needed.isEmpty()) {
-                                    onJoinRoom(room.id)
-                                    // Fallback if URL is helpful
-                                    if (room.joinUrl.isNotEmpty()) {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(room.joinUrl))
-                                        context.startActivity(intent)
-                                    }
-                                } else {
-                                    needed.forEach { perm ->
-                                        when (perm) {
-                                            Manifest.permission.CAMERA -> cameraPermissionLauncher.launch(perm)
-                                            Manifest.permission.RECORD_AUDIO -> micPermissionLauncher.launch(perm)
-                                        }
-                                    }
-                                }
-                            }) { Text("Join Meeting") }
+                                onJoinRoom(room.id)
+                            }, modifier = Modifier.weight(1f)) { 
+                                Text(if (room.isHost) "Host Meeting" else "Join Meeting") 
+                            }
                         }
                     }
                 }

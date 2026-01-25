@@ -98,7 +98,8 @@ interface ApiService {
     @Serializable
     data class ZoomRoomResponse(
         val id: String,
-        @SerialName("join_url") val joinUrl: String
+        @SerialName("join_url") val joinUrl: String,
+        @SerialName("host_url") val hostUrl: String? = null
     )
 
     // Voting
@@ -137,6 +138,8 @@ interface ApiService {
         val course_title: String,
         val start_time: String,
         val join_url: String,
+        val host_url: String? = null,
+        val is_host: Boolean = false
     )
 
     @Serializable

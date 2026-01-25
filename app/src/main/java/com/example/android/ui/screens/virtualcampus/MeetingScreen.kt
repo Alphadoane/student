@@ -19,9 +19,22 @@ fun MeetingScreen(
     onLeave: () -> Unit,
     repository: com.example.android.data.repository.VirtualCampusRepository = remember { com.example.android.data.repository.VirtualCampusRepository() }
 ) {
-    val context = LocalContext.current
-    // ... Permission Logic ...
-    // ...
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cameraPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    val micPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(Unit) {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+        }
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
 
     // User State
     var userId by remember { mutableStateOf<String>("guest") }

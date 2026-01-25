@@ -390,6 +390,16 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
                 onJoinRoom = { navController.navigate(Routes.VC_MEETING_ROOM.replace("{roomId}", it)) }
             ) 
         }
+        composable(
+            route = Routes.VC_MEETING_ROOM,
+            arguments = listOf(androidx.navigation.navArgument("roomId") { type = androidx.navigation.NavType.StringType })
+        ) { backStackEntry ->
+            val roomId = backStackEntry.arguments?.getString("roomId") ?: ""
+            com.example.android.ui.screens.virtualcampus.MeetingScreen(
+                meetingId = roomId,
+                onLeave = { navController.popBackStack() }
+            )
+        }
         composable(Routes.LIBRARY) { LibraryScreen() }
         // composable(Routes.CHAT) { ChatScreen() } // Removed in favor of Overlay
 
@@ -428,19 +438,6 @@ private fun AppNavHost(navController: NavHostController, initialUser: User? = nu
             )
         }
         composable(Routes.VC_LECTURES) { SimpleScreen("Lectures") }
-        composable(Routes.VC_ZOOM_ROOMS) { 
-            ZoomRoomsScreen(onJoinRoom = { roomId -> navController.navigate("vc_meeting_room/$roomId") }) 
-        }
-        composable(
-            route = Routes.VC_MEETING_ROOM,
-            arguments = listOf(androidx.navigation.navArgument("roomId") { type = androidx.navigation.NavType.StringType })
-        ) { backStackEntry ->
-            val roomId = backStackEntry.arguments?.getString("roomId") ?: ""
-            com.example.android.ui.screens.virtualcampus.MeetingScreen(
-                meetingId = roomId,
-                onLeave = { navController.popBackStack() }
-            )
-        }
 
         // Student 360 Routes
         composable("student_timetable") { com.example.android.ui.screens.student.TimetableScreen() }

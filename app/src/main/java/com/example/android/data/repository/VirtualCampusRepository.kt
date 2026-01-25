@@ -125,7 +125,9 @@ class VirtualCampusRepository(context: Context? = null) {
                         "course_code" to it.course_code,
                         "course_title" to it.course_title,
                         "start_time" to (it.start_time ?: ""),
-                        "join_url" to it.join_url
+                        "join_url" to it.join_url,
+                        "host_url" to (it.host_url ?: ""),
+                        "is_host" to it.is_host
                     )
                 } ?: emptyList()
                 emit(list)
