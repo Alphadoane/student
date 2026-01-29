@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
-from student_api.core.models import Program, Faculty, Department
+from student_api.academics.models import Program, Faculty, Department
 
 class AdmissionApplication(models.Model):
     # Phase Status Constants

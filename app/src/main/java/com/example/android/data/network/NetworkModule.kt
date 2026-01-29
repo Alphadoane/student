@@ -83,6 +83,7 @@ object NetworkModule {
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .addInterceptor(loggingInterceptor)
+            .authenticator(TokenAuthenticator(userPrefs, BASE_URLS))
             // Fallback across multiple base URLs on network failures
             .addInterceptor(BaseUrlFallbackInterceptor(BASE_URLS.map { it.toHttpUrl() }))
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -143,6 +144,87 @@ object NetworkModule {
             // If all attempts failed, throw the last exception
             if (lastException is java.io.IOException) throw lastException
             throw java.io.IOException("All base URLs failed", lastException)
+        }
+    }
+
+    private class TokenAuthenticator(
+        private val userPrefs: UserPrefs,
+        private val baseUrls: List<String>
+    ) : okhttp3.Authenticator {
+        override fun authenticate(route: okhttp3.Route?, response: okhttp3.Response): okhttp3.Request? {
+            // Prevent infinite loops: if the failed request already had the new token, give up
+            if (responseCount(response) >= 3) {
+                return null // Give up after 3 attempts
+            }
+
+            // Get refresh token
+            val refreshToken = runBlocking { userPrefs.refreshToken.first() }
+            if (refreshToken.isNullOrBlank()) {
+                return null // No refresh token, can't refresh
+            }
+
+            // Try to refresh token
+            // We use a raw OkHttp client to avoid circular dependencies and interceptors
+            val client = OkHttpClient()
+            val refreshUrl = baseUrls.first() + "auth/jwt/refresh" // Use first base URL
+            
+            // JSON body: {"refresh": "..."}
+            val jsonBody = """{"refresh": "$refreshToken"}"""
+            val requestBody = okhttp3.RequestBody.create("application/json".toMediaType(), jsonBody)
+            
+            val refreshRequest = okhttp3.Request.Builder()
+                .url(refreshUrl)
+                .post(requestBody)
+                .build()
+
+            try {
+                val refreshResponse = client.newCall(refreshRequest).execute()
+                if (refreshResponse.isSuccessful) {
+                    val responseBody = refreshResponse.body?.string()
+                    if (responseBody != null) {
+                        // Parse manually to avoid serialization dependency issues here or use regex
+                        // Simple parse for "access" token
+                        val accessToken = extractToken(responseBody, "access")
+                        // Optional: new refresh token
+                        val newRefreshToken = extractToken(responseBody, "refresh")
+                        
+                        if (accessToken != null) {
+                            runBlocking {
+                                userPrefs.setAuthToken(accessToken, newRefreshToken ?: refreshToken)
+                            }
+                            
+                            // Retry original request with new token
+                            return response.request.newBuilder()
+                                .header("Authorization", "Bearer $accessToken")
+                                .build()
+                        }
+                    }
+                } else {
+                    // Refresh failed (e.g., refresh token expired)
+                    // Clear tokens to force logout
+                    runBlocking { userPrefs.setAuthToken(null, null) }
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to refresh token")
+            }
+            
+            return null
+        }
+        
+        private fun extractToken(json: String, key: String): String? {
+            // Simple regex to extract string value for key
+            val regex = "\"$key\"\\s*:\\s*\"([^\"]+)\"".toRegex()
+            return regex.find(json)?.groupValues?.get(1)
+        }
+
+        private fun responseCount(response: okhttp3.Response): Int {
+            var result = 1
+            var prior = response.priorResponse
+            while (prior != null) {
+                result++
+                prior = prior.priorResponse
+            }
+            return result
         }
     }
 }

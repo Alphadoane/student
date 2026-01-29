@@ -23,6 +23,7 @@ import com.example.android.data.model.UserRole
 import com.example.android.data.repository.AcademicsRepository
 import com.example.android.Routes
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import com.example.android.ui.screens.admin.AdminDashboardScreen
 import com.example.android.ui.screens.staff.StaffDashboardScreen
 import com.example.android.ui.screens.support.SupportDashboardScreen
@@ -33,87 +34,26 @@ import com.example.android.ui.components.DashboardCard
 
 @Composable
 fun HomeScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() },
     passedUserId: String? = null,
     initialUser: User? = null,
     onLogout: () -> Unit = {},
-    onNavigate: (String) -> Unit = {}
+    onNavigate: (String) -> Unit = {},
+    viewModel: com.example.android.ui.viewmodel.HomeViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val scrollState = rememberScrollState()
+    val uiState by viewModel.uiState.collectAsState()
     
-    // State
-    var userId by remember { mutableStateOf(passedUserId ?: initialUser?.id) }
-    var user by remember { mutableStateOf<User?>(initialUser) }
-    var feeData by remember { mutableStateOf<Map<String, Any>?>(null) }
-    var courses by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope() 
-    LaunchedEffect(Unit) {
-        com.example.android.util.NotificationHelper.createNotificationChannel(context)
-        if (userId == null && user == null) {
-            try {
-                // Fetch "me" only if we don't have a user already
-                val me = repository.getUserProfile("me")
-                if (me != null) {
-                    userId = me.id
-                    user = me // We already have the user, set it
-                }
-            } catch (e: Exception) {
-                // Handle
-            }
+    // Initialize ViewModel once
+    LaunchedEffect(initialUser) {
+        if (initialUser != null) {
+            viewModel.init(initialUser)
         }
     }
 
-    LaunchedEffect(userId) {
-        val currentUserId = userId
-        if (currentUserId != null) {
-            loading = true
-            try {
-                // Diag check
-                
-                // If we didn't set user above, fetch it now (or refresh it)
-                if (user == null) {
-                    user = repository.getUserProfile(currentUserId)
-                }
-                // Only fetch student-specific data if the user is a student
-                if (user?.role == UserRole.STUDENT) {
-                    feeData = repository.getFeeBalance(currentUserId)
-                    courses = repository.getCourseRegistration(currentUserId)
-                    
-                    if (courses.isEmpty()) {
-                         android.widget.Toast.makeText(context, "No enrolled courses found.", android.widget.Toast.LENGTH_LONG).show()
-                    }
-                    
-                    // Listen for real-time assignment updates
-                    launch {
-                        var previousListSize = 0
-                        repository.observeAssignments(currentUserId).collect { assignments ->
-                            if (assignments.size > previousListSize && previousListSize != 0) {
-                                // New assignment detected!
-                                com.example.android.util.NotificationHelper.showAssignmentNotification(
-                                    context, 
-                                    "New Assignment Posted", 
-                                    "You have a new task: ${assignments.first()["title"]}"
-                                )
-                            }
-                            previousListSize = assignments.size
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                // Handle error
-                println("Error loading home screen data: ${e.message}")
-            } finally {
-                loading = false
-            }
-        } else {
-        }
-    }
+    // Use uiState.user, uiState.feeData, etc.
 
     Scaffold(
-        containerColor = Color(0xFFF5F7FA)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -136,16 +76,16 @@ fun HomeScreen(
                         color = Color.Gray
                     )
                     Text(
-                        text = user?.firstName ?: "Member",
+                        text = uiState.user?.firstName ?: "Member",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1D3762)
+                        color = MaterialTheme.colorScheme.primary
                     )
                     // Role Badge
-                    if (user != null) {
+                    if (uiState.user != null) {
                         Surface(
-                            color = when(user!!.role) {
-                                UserRole.ADMIN -> Color(0xFFD32F2F)
+                            color = when(uiState.user!!.role) {
+                                UserRole.ADMIN -> Color(0xFF455A64)
                                 UserRole.STAFF -> Color(0xFF1976D2)
                                 UserRole.TECHNICAL_SUPPORT -> Color(0xFF388E3C)
                                 UserRole.STUDENT -> Color(0xFFFFA000)
@@ -154,7 +94,7 @@ fun HomeScreen(
                             modifier = Modifier.padding(top = 4.dp)
                         ) {
                             Text(
-                                text = user!!.role.name.replace("_", " "),
+                                text = uiState.user!!.role.name.replace("_", " "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -165,24 +105,24 @@ fun HomeScreen(
                 IconButton(
                     onClick = { onLogout() },
                     modifier = Modifier
-                        .background(Color(0xFFFFEBEE), CircleShape)
+                        .background(Color(0xFFECEFF1), CircleShape)
                         .size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Logout,
                         contentDescription = "Logout",
-                        tint = Color(0xFFD32F2F)
+                        tint = Color(0xFF455A64)
                     )
                 }
             }
             
 
-            if (loading) {
+            if (uiState.isLoading && uiState.user == null) {
                 LoadingView()
             } else {
-                user?.let { currentUser ->
+                uiState.user?.let { currentUser ->
                     when (currentUser.role) {
-                        UserRole.STUDENT -> StudentDashboard(currentUser, feeData, courses, onNavigate)
+                        UserRole.STUDENT -> StudentDashboard(currentUser, uiState.feeData, uiState.courses, onNavigate)
                         UserRole.STAFF -> StaffDashboardScreen(currentUser, onNavigate)
                         UserRole.ADMIN -> AdminDashboardScreen(currentUser, onNavigate)
                         UserRole.TECHNICAL_SUPPORT -> SupportDashboardScreen(currentUser, onNavigate)
@@ -216,14 +156,14 @@ fun StudentDashboard(
     DashboardCard(
         title = "My Day",
         icon = Icons.Default.Schedule,
-        color = Color(0xFF1565C0)
+        color = MaterialTheme.colorScheme.secondary
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Next: Data Structures", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Text("11:00 AM � Hall B", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(progress = 0.4f, modifier = Modifier.fillMaxWidth().height(6.dp), color = Color(0xFF1565C0), trackColor = Color.LightGray)
+                LinearProgressIndicator(progress = 0.4f, modifier = Modifier.fillMaxWidth().height(6.dp), color = MaterialTheme.colorScheme.secondary, trackColor = Color.LightGray)
             }
             Spacer(modifier = Modifier.width(16.dp))
             Button(onClick = { onNavigate("student_timetable") }, contentPadding = PaddingValues(horizontal = 12.dp)) {
@@ -240,7 +180,7 @@ fun StudentDashboard(
         QuickAppCard(
             title = "Virtual Campus", 
             icon = Icons.Default.Videocam, 
-            color = Color(0xFFD81B60), 
+            color = MaterialTheme.colorScheme.primary, 
             modifier = Modifier.weight(1f),
             onClick = { onNavigate("virtual_campus") }
         )
@@ -248,7 +188,7 @@ fun StudentDashboard(
         QuickAppCard(
             title = "My Courses", 
             icon = Icons.Default.School, 
-            color = Color(0xFF00695C), 
+            color = MaterialTheme.colorScheme.primary, 
             modifier = Modifier.weight(1f),
             onClick = { onNavigate("vc_my_courses") }
         )
@@ -258,17 +198,17 @@ fun StudentDashboard(
         QuickAppCard(
             title = "Campus Life", 
             icon = Icons.Default.Event, 
-            color = Color(0xFFE91E63), 
+            color = MaterialTheme.colorScheme.secondary, 
             modifier = Modifier.weight(1f),
             onClick = { onNavigate("student_campus_life") }
         )
-        // App 4: Essentials
+        // App 4: Health (Replaces Essentials)
         QuickAppCard(
-            title = "Essentials", 
-            icon = Icons.Default.DirectionsBus, 
-            color = Color(0xFFE65100), 
+            title = "Health", 
+            icon = Icons.Default.LocalHospital, 
+            color = MaterialTheme.colorScheme.tertiary, 
             modifier = Modifier.weight(1f),
-            onClick = { onNavigate("student_essentials") }
+            onClick = { onNavigate(Routes.HEALTH) }
         )
     }
 
@@ -276,7 +216,7 @@ fun StudentDashboard(
     DashboardCard(
         title = "Finance",
         icon = Icons.Default.AttachMoney,
-        color = Color(0xFFE65100)
+        color = MaterialTheme.colorScheme.tertiary
     ) {
         val currency = feeData?.get("currency") as? String ?: "KES"
         val balance = (feeData?.get("balance") as? Number)?.toDouble() ?: 0.0
@@ -288,7 +228,7 @@ fun StudentDashboard(
         ) {
             Column {
                 Text("Outstanding Balance", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                Text("$currency ${String.format("%,.0f", balance)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = Color(0xFFD32F2F))
+                Text("$currency ${String.format("%,.0f", balance)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = Color(0xFF1D3762))
             }
             Button(onClick = { onNavigate(Routes.FINANCE) }, colors = ButtonDefaults.buttonColors(containerColor = Color.Black)) {
                 Text("Pay Now")
@@ -301,7 +241,7 @@ fun StudentDashboard(
 fun QuickAppCard(title: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         modifier = modifier.height(110.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(2.dp),
         onClick = onClick
     ) {

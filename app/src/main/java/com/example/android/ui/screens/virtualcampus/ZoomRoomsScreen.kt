@@ -68,7 +68,7 @@ fun ZoomRoomsScreen(
             Spacer(modifier = Modifier.weight(1f))
             if (isStaff) {
                 IconButton(onClick = { showCreateDialog = true }) {
-                    Icon(Icons.Default.VideoCameraFront, contentDescription = "Create Room", tint = Color(0xFFC62828))
+                    Icon(Icons.Default.VideoCameraFront, contentDescription = "Create Room", tint = Color(0xFF455A64))
                 }
             }
         }

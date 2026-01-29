@@ -61,7 +61,7 @@ fun AdminElectionScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(election.title, style = MaterialTheme.typography.titleMedium)
-                        Text(if (election.is_active) "Active" else "Closed", color = if (election.is_active) Color.Green else Color.Red)
+                        Text(if (election.is_active) "Active" else "Closed", color = if (election.is_active) Color.Green else Color.Gray)
                         
                         Divider(modifier = Modifier.padding(vertical = 8.dp))
                         

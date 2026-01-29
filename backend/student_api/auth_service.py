@@ -2,7 +2,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 import logging
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate
-from student_api.core.models import Student
+from student_api.core.models import User, Role
+from student_api.academics.models import Student
 
 logger = logging.getLogger(__name__)
 

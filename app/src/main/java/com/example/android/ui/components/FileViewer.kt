@@ -104,7 +104,7 @@ fun FileViewerContent(url: String) {
         if (isLoading) {
             CircularProgressIndicator(color = Color.White)
         } else if (error != null) {
-            Text(error!!, color = Color.Red)
+            Text(error!!, color = Color(0xFFF57C00))
         } else if (localFile != null) {
             val extension = localFile!!.extension.lowercase()
             when {

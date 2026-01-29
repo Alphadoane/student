@@ -1,5 +1,8 @@
 from rest_framework import serializers
-from .models import *
+from student_api.core.models import User, Role
+from student_api.academics.models import Student, Program, Course, CourseRegistration, Grade, CourseWork, Submission, ExamSession, Lecture, Lecturer
+from student_api.finance.models import Payment
+from student_api.support.models import SupportTicket, TicketMessage
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:

@@ -26,12 +26,17 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "corsheaders",
     "student_api.core",
+    "student_api.academics",
+    "student_api.finance",
+    "student_api.voting",
+    "student_api.support",
     "admission",
 ]
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.gzip.GZipMiddleware", # Added for compression
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

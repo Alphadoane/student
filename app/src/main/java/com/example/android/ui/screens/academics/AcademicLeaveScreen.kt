@@ -16,15 +16,16 @@ import androidx.compose.ui.unit.dp
 import com.example.android.data.repository.AcademicsRepository
 import com.example.android.ui.components.*
 
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AcademicLeaveScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() },
-
     // userId: String? = FirebaseAuth.getInstance().currentUser?.uid
 ) {
+    val context = LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     var isFormVisible by remember { mutableStateOf(false) }
     val leaveHistory = remember { mutableStateListOf<Map<String, Any>>() }

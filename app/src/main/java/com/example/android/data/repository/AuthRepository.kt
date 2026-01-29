@@ -22,8 +22,8 @@ class AuthRepository(private val context: Context) {
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    // Save access token
-                    userPrefs.setAuthToken(body.access)
+                    // Save access and refresh tokens
+                    userPrefs.setAuthToken(body.access, body.refresh)
                     Result.success(Pair(body.access, body.user))
                 } else {
                     Result.failure(Exception("Login failed: Empty response body"))
@@ -60,7 +60,7 @@ class AuthRepository(private val context: Context) {
                 val body = response.body()
                 if (body != null) {
                     // Save NEW access token (overwriting the admin's token)
-                    userPrefs.setAuthToken(body.access)
+                    userPrefs.setAuthToken(body.access, body.refresh)
                     Result.success(Pair(body.access, body.user))
                 } else {
                     Result.failure(Exception("Impersonation failed: Empty body"))
@@ -74,7 +74,7 @@ class AuthRepository(private val context: Context) {
     }
     
     suspend fun logout() {
-        userPrefs.setAuthToken(null)
+        userPrefs.setAuthToken(null, null)
         // Clear local profile data to prevent bleeding
         com.example.android.data.local.DatabaseModule.database(context).profileDao().clear()
     }

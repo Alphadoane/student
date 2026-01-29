@@ -13,8 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.example.android.data.repository.AcademicsRepository
 import com.example.android.ui.components.*
 
@@ -22,9 +24,10 @@ import com.example.android.ui.components.*
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExamAuditScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() },
     // userId: String? = FirebaseAuth.getInstance().currentUser?.uid
 ) {
+    val context = LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     val items = remember { mutableStateListOf<Map<String, Any>>() }
     val error = remember { mutableStateOf<String?>(null) }
@@ -87,7 +90,7 @@ fun ExamAuditScreen(
                         if (items.any { it["grade"] == "F" }) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(
-                                modifier = Modifier.background(Color(0xFFD32F2F), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.background(Color(0xFFF57C00), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -128,7 +131,7 @@ fun TranscriptItem(item: Map<String, Any>) {
     val grade = item["grade"] as String
     val isFail = grade == "F" || grade == "X" // X = Missing
     
-    val color = if (grade == "A") Color(0xFF4CAF50) else if (isFail) Color(0xFFD32F2F) else Color.Black
+    val color = if (grade == "A") Color(0xFF4CAF50) else if (isFail) Color(0xFFF57C00) else Color.Black
 
     Column {
         Row(
@@ -144,7 +147,7 @@ fun TranscriptItem(item: Map<String, Any>) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(grade, fontWeight = FontWeight.Bold, color = color, style = MaterialTheme.typography.titleMedium)
                 if (isFail) {
-                    Text(if (grade == "F") "Retake Required" else "Missing Mark", color = Color.Red, style = MaterialTheme.typography.labelSmall)
+                    Text(if (grade == "F") "Retake Required" else "Missing Mark", color = Color(0xFFF57C00), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

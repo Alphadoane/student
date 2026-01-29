@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.example.android.data.repository.AcademicsRepository
 import com.example.android.ui.components.AppScaffold
 import com.example.android.ui.components.LoadingView
@@ -31,9 +32,10 @@ import com.example.android.ui.components.ErrorView // Ensure ErrorView exists or
 
 @Composable
 fun AcademicInsightsScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() },
     // userId: String? = FirebaseAuth.getInstance().currentUser?.uid
 ) {
+    val context = LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     var data by remember { mutableStateOf<Map<String, Any>?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -83,7 +85,7 @@ fun AcademicInsightsScreen(
                     // Risk Card
                     Card(modifier = Modifier.weight(1f).height(180.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(2.dp)) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                            CircularIndicator(value = 1f - risk, color = if(risk < 0.3) Color(0xFF4CAF50) else Color(0xFFD32F2F), label = "Safety")
+                            CircularIndicator(value = 1f - risk, color = if(risk < 0.3) Color(0xFF4CAF50) else Color(0xFFF57C00), label = "Safety")
                             Spacer(modifier = Modifier.height(8.dp))
                             Text("Risk Profile", fontWeight = FontWeight.Bold)
                             Text(if(risk < 0.3) "Low Risk" else "High Risk", color = Color.Gray, style = MaterialTheme.typography.bodySmall)

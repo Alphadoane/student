@@ -40,7 +40,7 @@ fun TimetableScreen() {
             }
         } else if (error != null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(error!!, color = MaterialTheme.colorScheme.error)
+                Text(error!!, color = MaterialTheme.colorScheme.primary)
             }
         } else {
             LazyColumn(

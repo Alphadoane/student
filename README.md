@@ -9,11 +9,14 @@ A comprehensive student portal application built with Kotlin and Jetpack Compose
 - **Authentication**: Secure JWT-based login system
 - **Navigation**: Side drawer with intuitive navigation
 - **Offline Support**: Room database + DataStore for offline functionality
+- **Auto-Email Generation**: Student emails are automatically generated based on the configured domain (`@kcau.ac.ke`) upon enrollment.
+
 
 ### 🎓 **Academic Management**
 - **Course Registration**: Enroll in courses and track status
 - **Course Work**: Assignment tracking and grade management
-- **Exam System**: Exam cards, audit trails, and result tracking
+- **Exam System**: Exam cards (blocked if fee balance > 5000), audit trails, and result tracking
+
 - **Academic Leave**: Request and track leave applications
 - **Clearance**: Department clearance status tracking
 
@@ -85,8 +88,8 @@ A comprehensive student portal application built with Kotlin and Jetpack Compose
 
 ## 📁 Project Structure
 ```
-android/                    # Android app root
-├── app/                    # Main app module
+.                       # Project Root
+├── app/                    # Android App (Kotlin + Compose)
 │   ├── src/main/java/com/example/android/
 │   │   ├── data/          # Data layer (network, local, repository)
 │   │   ├── ui/screens/    # Compose UI screens
@@ -94,10 +97,12 @@ android/                    # Android app root
 │   │   └── MainActivity.kt
 │   └── build.gradle.kts
 ├── backend/               # Django REST API
-│   ├── student_api/       # Django project
-│   │   ├── core/         # Main app with models, views, URLs
-│   │   ├── auth_service.py
-│   │   └── sample_data.py
+│   ├── student_api/       # Django Project Configuration
+│   │   ├── core/         # Core Models & Views
+│   │   ├── settings.py   # App settings (PostgreSQL config)
+│   │   └── urls.py
+│   ├── admission/         # Admission App
+│   ├── manage.py
 │   └── requirements.txt
 └── docs/                  # Documentation
 ```

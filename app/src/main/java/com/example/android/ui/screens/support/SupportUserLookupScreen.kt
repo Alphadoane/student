@@ -58,7 +58,7 @@ fun SupportUserLookupScreen(
             if (isSearching) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             } else if (hasSearched && searchResult == null) {
-                Text("User not found.", color = Color.Red, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text("User not found.", color = MaterialTheme.colorScheme.secondary, modifier = Modifier.align(Alignment.CenterHorizontally))
             } else if (searchResult != null) {
                 val user = searchResult!!
                 DashboardCard(
@@ -75,7 +75,7 @@ fun SupportUserLookupScreen(
                         onClick = {
                             // Mock Action
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64)),
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
                     ) {
                         Icon(Icons.Default.LockReset, null)

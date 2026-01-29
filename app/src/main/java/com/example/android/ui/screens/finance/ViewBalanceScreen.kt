@@ -97,7 +97,7 @@ fun ViewBalanceScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isAccessGranted) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
+                        containerColor = if (isAccessGranted) Color(0xFFE8F5E9) else Color(0xFFECEFF1)
                     )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -105,7 +105,7 @@ fun ViewBalanceScreen(
                             Icon(
                                 if (isAccessGranted) Icons.Default.CheckCircle else Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = if (isAccessGranted) Color(0xFF2E7D32) else Color(0xFFD32F2F)
+                                tint = if (isAccessGranted) Color(0xFF2E7D32) else Color(0xFFF57C00)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
@@ -127,7 +127,7 @@ fun ViewBalanceScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
                                 onClick = onPayNow,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64)),
                                 modifier = Modifier.align(Alignment.End)
                             ) {
                                 Text("Pay Now")

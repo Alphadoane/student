@@ -47,7 +47,7 @@ fun AdminSemesterScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
-                containerColor = Color(0xFFD32F2F)
+                containerColor = MaterialTheme.colorScheme.primary
             ) {
                 Icon(Icons.Default.Add, contentDescription = "New Semester", tint = Color.White)
             }
@@ -90,7 +90,7 @@ fun AdminSemesterScreen(
                                         android.widget.Toast.makeText(context, "Semester Ended", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64)),
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                             ) {
                                 Text("End Semester")

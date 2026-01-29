@@ -47,7 +47,7 @@ fun AdminUserMgmtScreen(
     AppScaffold(
         title = "User Management",
         floatingActionButton = {
-            FloatingActionButton(onClick = { showCreateDialog = true }, containerColor = Color(0xFFC62828)) {
+            FloatingActionButton(onClick = { showCreateDialog = true }, containerColor = MaterialTheme.colorScheme.primary) {
                 Icon(Icons.Default.PersonAdd, contentDescription = "Add User", tint = Color.White)
             }
         }
@@ -103,7 +103,7 @@ fun AdminUserMgmtScreen(
                         },
                         enabled = !isResetting,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
                     ) {
                         if (isResetting) CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White) else Icon(Icons.Default.LockReset, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))

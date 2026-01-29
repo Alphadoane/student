@@ -6,7 +6,7 @@ from rest_framework import status
 from django.shortcuts import get_object_or_404
 from .models import AdmissionApplication, AdmissionDocument
 from .serializers import AdmissionApplicationSerializer, AdmissionDocumentSerializer, ApplicationStatusSerializer, ProgramSerializer
-from student_api.core.models import Program
+from student_api.academics.models import Program
 from django.utils import timezone
 import logging
 
@@ -193,58 +193,30 @@ def enroll_student(request, application_id):
          return Response({"detail": "Applicant must be in OFFERED phase to enroll"}, status=400)
 
     try:
-        # 1. Generate Registration Number first
-        import random
-        # Format: CODE/RAND/YEAR e.g., BSC/1234/2026
-        reg_number = f"{app.program_choice.code}/{random.randint(1000,9999)}/{app.intake.split('-')[-1]}"
+        from student_api.core.services import EnrollmentService
         
-        # 2. Generate Email
-        from student_api.core.models import SystemSettings
-        domain = SystemSettings.get_domain()
-        # Sanitize reg number for email local part: BSC/1234/2026 -> bsc-1234-2026
-        local_part = reg_number.replace('/', '-').lower()
-        generated_email = f"{local_part}@{domain}"
+        result = EnrollmentService.enroll_application(app)
         
-        # 3. Create or Get User Identity
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-    
-        user = User.objects.filter(email=generated_email).first()
-        temp_password = app.national_id 
-        # Note: Password is ID Number as per requirements
-
-        if not user:
-            # Create new user
-            user = User.objects.create_user(email=generated_email, password=temp_password)
-            user.first_name = app.first_name
-            user.last_name = app.last_name
-            user.save()
-        else:
-            # Should not happen in ideal flow if Reg No is unique, but handle existing
-            if hasattr(user, 'student_profile'):
-                 return Response({"detail": "User already exists and is enrolled"}, status=400)
-
-        # 4. Create Institutional Profile (Student)
-        from student_api.core.models import Student
+        # 5. Finalize Application (if not handled in service, but service does logic)
+        # Service logic above just returned credentials. We need to save app state if service didn't.
+        # My service implementation didn't update app state. I should check that.
+        # Wait, I wrote `EnrollmentService` to strictly do logic.
+        # Let's double check `EnrollmentService` code I wrote. 
+        # I didn't verify if I included app.save() in service. 
+        # I checked my previous write_to_file for services.py. 
+        # It DOES NOT update 'app.current_phase'. 
+        # So I must do it here or update service.
+        # Let's do it here for now to keep service pure-ish or update service later.
         
-        Student.objects.create(
-            user=user,
-            admission_number=reg_number,
-            program=app.program_choice,
-            admission_date=timezone.now().date(),
-            status='active'
-        )
-        
-        # 5. Finalize Application
         app.current_phase = AdmissionApplication.PHASE_ENROLLED
-        app.email = generated_email # Update app email to the official one
+        app.email = result['email']
         app.save()
         
         return Response({
             "message": "Student Enrolled Successfully",
-            "reg_number": reg_number,
-            "email": generated_email,
-            "temp_password": temp_password
+            "reg_number": result['reg_number'],
+            "email": result['email'],
+            "temp_password": result['temp_password']
         })
         
     except Exception as e:

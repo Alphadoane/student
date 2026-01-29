@@ -29,8 +29,9 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CourseRegistrationScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() }
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     
     LaunchedEffect(Unit) {
@@ -83,7 +84,7 @@ fun CourseRegistrationScreen(
                 // Credit Counter
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (currentCredits > MAX_CREDITS) Color(0xFFFFEBEE) else Color(0xFFE3F2FD))
+                    colors = CardDefaults.cardColors(containerColor = if (currentCredits > MAX_CREDITS) Color(0xFFECEFF1) else Color(0xFFE3F2FD))
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -96,13 +97,13 @@ fun CourseRegistrationScreen(
                                 "$currentCredits / $MAX_CREDITS", 
                                 style = MaterialTheme.typography.titleLarge, 
                                 fontWeight = FontWeight.Bold,
-                                color = if (currentCredits > MAX_CREDITS) Color.Red else Color(0xFF1D3762)
+                                color = if (currentCredits > MAX_CREDITS) Color(0xFFF57C00) else Color(0xFF1D3762)
                             )
                         }
                         if (currentCredits < MIN_CREDITS) {
                             Text("Below Minimum ($MIN_CREDITS)", color = Color(0xFFE65100), style = MaterialTheme.typography.labelSmall)
                         } else if (currentCredits > MAX_CREDITS) {
-                             Text("Overload!", color = Color.Red, style = MaterialTheme.typography.labelSmall)
+                             Text("Overload!", color = Color(0xFFF57C00), style = MaterialTheme.typography.labelSmall)
                         } else {
                              Text("Good Limit", color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall)
                         }

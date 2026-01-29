@@ -61,7 +61,7 @@ fun VotingSystemScreen() {
             }
         } else if (error != null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(error!!, color = Color.Red)
+                Text(error!!, color = MaterialTheme.colorScheme.tertiary)
             }
         } else {
             LazyColumn(

@@ -63,7 +63,7 @@ fun AdmissionWizardScreen(
             if (error != null) {
                 Text(
                     text = error!!,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
@@ -117,7 +117,7 @@ fun AdmissionWizardScreen(
             }
             
             if (error != null) {
-                Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 16.dp))
+                Text(error!!, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
             }
         }
     }
@@ -317,7 +317,7 @@ fun DocumentUploadStep(
         }
         
         if (isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
+        if (error != null) Text(error!!, color = MaterialTheme.colorScheme.primary)
 
         val docNames = mapOf(
             "NATIONAL_ID" to "National ID / Passport",

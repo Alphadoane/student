@@ -1,14 +1,9 @@
 package com.example.android.worker
 
 import android.content.Context
-import android.net.Uri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
-
-import com.example.android.util.EmailService
-
-import java.io.File
+import timber.log.Timber
 
 class UploadWorker(appContext: Context, workerParams: WorkerParameters) :
     CoroutineWorker(appContext, workerParams) {
@@ -20,22 +15,24 @@ class UploadWorker(appContext: Context, workerParams: WorkerParameters) :
         val assignmentTitle = inputData.getString("title") ?: "Unknown Assignment"
 
         return try {
-            // val storageRef = Firebase.storage.reference
-            // val fileRef = storageRef.child("assignments/$userId/$assignmentId/${System.currentTimeMillis()}_submission.pdf")
-            // val fileUri = Uri.parse(fileUriString)
-
-            // Upload
-            // fileRef.putFile(fileUri).await()
-            android.util.Log.d("UploadWorker", "Stub: Uploading $fileUriString for $userId")
+            Timber.d("Starting upload for $assignmentTitle ($assignmentId)")
             
-            // Assume success for now until Backend Upload is ready
+            // TODO: Inject AcademicsRepository and call uploadAssignment(userId, assignmentId, fileUri)
+            // val academicsRepo = AcademicsRepository(applicationContext)
+            // academicsRepo.uploadAssignment(userId, assignmentId, fileUriString)
 
-            // Send Confirmation Email (Write to Firestore)
-            // EmailService.sendSubmissionConfirmation("student@kcau.ac.ke", assignmentTitle)
+            // Simulate Network Delay
+            kotlinx.coroutines.delay(2000)
+            
+            Timber.d("Upload successful (Mock): $fileUriString")
+            
+            // In a real implementation:
+            // 1. Mark assignment as 'SUBMITTED' in local DB (GradeEntity or CourseWorkEntity)
+            // 2. Trigger a sync to refresh data from server
 
             Result.success()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e, "Upload failed")
              if (runAttemptCount > 3) {
                 Result.failure()
             } else {

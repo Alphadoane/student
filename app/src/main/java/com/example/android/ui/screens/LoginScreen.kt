@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +90,7 @@ fun LoginScreen(
                     // Text("KCA University", ...) -> Removed as per request due to Logo containing name
                     Text(
                         text = "Advancing Knowledge, Driving Change",
-                        color = Color(0xFF1D3762), // Dark Blue
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary, // Used Theme Primary
                         fontSize = 22.sp, // Enlarged
                         fontWeight = FontWeight.SemiBold,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -114,7 +115,7 @@ fun LoginScreen(
             }
 
             Surface(
-                color = Color.White,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(
                     bottomStart = 24.dp,
                     bottomEnd = 24.dp,
@@ -130,7 +131,7 @@ fun LoginScreen(
                         text = if (isSignUpMode) "Create Account" else "User Login",
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0B2447),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
 
@@ -141,16 +142,7 @@ fun LoginScreen(
                                 fullName = it
                                 errorMessage = ""
                             },
-                            label = { Text("Full Name", color = Color.Black) },
-                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF1D3762),
-                                unfocusedBorderColor = Color.Gray,
-                                focusedLabelColor = Color.Black,
-                                unfocusedLabelColor = Color.Black,
-                                cursorColor = Color.Black,
-                                focusedTextColor = Color.Black,
-                                unfocusedTextColor = Color.Black
-                            ),
+                            label = { Text("Full Name") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 16.dp),
@@ -162,16 +154,7 @@ fun LoginScreen(
                                 admissionNo = it
                                 errorMessage = ""
                             },
-                            label = { Text("Admission Number (Optional)", color = Color.Black) },
-                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF1D3762),
-                                unfocusedBorderColor = Color.Gray,
-                                focusedLabelColor = Color.Black,
-                                unfocusedLabelColor = Color.Black,
-                                cursorColor = Color.Black,
-                                focusedTextColor = Color.Black,
-                                unfocusedTextColor = Color.Black
-                            ),
+                            label = { Text("Admission Number (Optional)") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 12.dp),
@@ -185,16 +168,7 @@ fun LoginScreen(
                             email = it
                             errorMessage = "" // Clear error when user types
                         },
-                        label = { Text("Email", color = Color.Black) },
-                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF1D3762),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color.Black,
-                            unfocusedLabelColor = Color.Black,
-                            cursorColor = Color.Black,
-                            focusedTextColor = Color.Black,
-                            unfocusedTextColor = Color.Black
-                        ),
+                        label = { Text("Email") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp),
@@ -206,16 +180,7 @@ fun LoginScreen(
                             password = it
                             errorMessage = "" // Clear error when user types
                         },
-                        label = { Text("Password", color = Color.Black) },
-                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF1D3762),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color.Black,
-                            unfocusedLabelColor = Color.Black,
-                            cursorColor = Color.Black,
-                            focusedTextColor = Color.Black,
-                            unfocusedTextColor = Color.Black
-                        ),
+                        label = { Text("Password") },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
@@ -236,7 +201,7 @@ fun LoginScreen(
                     if (errorMessage.isNotEmpty()) {
                         Text(
                             text = errorMessage,
-                            color = Color(0xFFB00020),
+                            color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
@@ -307,7 +272,7 @@ fun LoginScreen(
                         TextButton(onClick = { showForgotPasswordDialog = true }) {
                             Text(
                                 "Forgot Password?",
-                                color = Color(0xFFB00020)
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
 
@@ -382,7 +347,7 @@ fun ForgotPasswordDialog(onDismiss: () -> Unit, authRepository: com.example.andr
                     Text(successMessage!!, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
                 }
                 if (error != null) {
-                    Text(error!!, color = Color.Red, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(error!!, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(bottom = 8.dp))
                 }
                 
                 when (step) {
@@ -532,7 +497,7 @@ fun TrackApplicationDialog(onDismiss: () -> Unit) {
                         label = { Text("Enter National ID or App ID") },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (error != null) Text(error!!, color = Color.Red, modifier = Modifier.padding(top=8.dp))
+                    if (error != null) Text(error!!, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top=8.dp))
                     if (isLoading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(top=8.dp))
                 } else {
                     // Step 2: Status View
@@ -549,8 +514,8 @@ fun TrackApplicationDialog(onDismiss: () -> Unit) {
                     
                     if (result!!.current_phase == "REJECTED" && !result!!.rejection_reason.isNullOrBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text("Rejection Reason:", color = Color.Red, fontWeight = FontWeight.Bold)
-                        Text(result!!.rejection_reason!!, color = Color.Red)
+                        Text("Rejection Reason:", color = Color(0xFF8D6E63), fontWeight = FontWeight.Bold)
+                        Text(result!!.rejection_reason!!, color = Color(0xFF8D6E63))
                     }
                 }
             }

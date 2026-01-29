@@ -3,12 +3,14 @@ package com.example.android.ui.screens.academics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Grade
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import com.example.android.data.repository.AcademicsRepository
 import com.example.android.ui.components.*
 
 @Composable
-fun ExamResultScreen(
-    repository: com.example.android.data.repository.AcademicsRepository = remember { com.example.android.data.repository.AcademicsRepository() }
-) {
+fun ExamResultScreen() {
+    val context = LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     val items = remember { mutableStateListOf<Map<String, Any>>() }
     val error = remember { mutableStateOf<String?>(null) }

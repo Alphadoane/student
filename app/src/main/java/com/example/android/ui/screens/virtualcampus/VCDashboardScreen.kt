@@ -205,7 +205,7 @@ fun TimelineItem(
         // Time Column
         Column(modifier = Modifier.width(70.dp), horizontalAlignment = Alignment.End) {
             Text(time.split(",").last().trim(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.Gray)
-            if(isDeadline) Text("Due", style = MaterialTheme.typography.labelSmall, color = Color.Red)
+            if(isDeadline) Text("Due", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
         }
         
         // Line & Dot

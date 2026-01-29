@@ -55,7 +55,7 @@ fun TransportView() {
 @Composable
 fun HealthView() {
      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-         Button(onClick = {}, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))) {
+         Button(onClick = {}, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))) {
              Icon(Icons.Default.Call, null)
              Spacer(modifier = Modifier.width(8.dp))
              Text("Emergency Hotline")

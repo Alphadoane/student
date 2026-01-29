@@ -103,7 +103,7 @@ fun ProgramListItem(program: AdmissionProgram, onClick: () -> Unit, onDelete: ()
                 Text(program.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 Text("${program.category} | ${program.code}", style = MaterialTheme.typography.bodySmall)
             }
-            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, null, tint = Color.Red) }
+            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, null, tint = Color(0xFF455A64)) }
         }
     }
 }

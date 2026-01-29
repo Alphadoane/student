@@ -1,6 +1,6 @@
 from django.test import TestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
-from student_api.core.models import Program, Department, Faculty
+from student_api.academics.models import Program, Department, Faculty
 from .models import AdmissionApplication, AdmissionDocument
 from django.utils import timezone
 

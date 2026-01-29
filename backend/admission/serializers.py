@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import AdmissionApplication, AdmissionDocument
-from student_api.core.models import Program
+from student_api.academics.models import Program
 
 class ProgramSerializer(serializers.ModelSerializer):
     class Meta:
@@ -41,7 +41,7 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
 
     def get_student_reg_number(self, obj):
         if obj.current_phase == 'ENROLLED' and obj.email:
-             from student_api.core.models import Student
+             from student_api.academics.models import Student
              student = Student.objects.filter(user__email=obj.email).first()
              return student.admission_number if student else None
         return None

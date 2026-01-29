@@ -18,15 +18,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.example.android.data.repository.AcademicsRepository
 import com.example.android.ui.components.*
 
 
 @Composable
 fun ClearanceScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() },
     // userId: String? = FirebaseAuth.getInstance().currentUser?.uid
 ) {
+    val context = LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     
     LaunchedEffect(Unit) {

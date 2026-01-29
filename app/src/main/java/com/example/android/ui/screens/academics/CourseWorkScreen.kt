@@ -21,11 +21,9 @@ import com.example.android.ui.components.*
 
 
 @Composable
-fun CourseWorkScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() },
-
-    // userId: String? = FirebaseAuth.getInstance().currentUser?.uid // REMOVED
-) {
+fun CourseWorkScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     val items = remember { mutableStateListOf<Map<String, Any>>() }
     val error = remember { mutableStateOf<String?>(null) }
@@ -118,7 +116,7 @@ fun CourseWorkScreen(
                                 LinearProgressIndicator(
                                     progress = percentage,
                                     modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)),
-                                    color = if(percentage > 0.7) Color(0xFF4CAF50) else if(percentage > 0.5) Color(0xFFFFC107) else Color.Red
+                                    color = if(percentage > 0.7) Color(0xFF4CAF50) else if(percentage > 0.5) Color(0xFFFFC107) else Color(0xFFF57C00)
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text("${marks.toInt()}/${max.toInt()}", fontWeight = FontWeight.Bold)

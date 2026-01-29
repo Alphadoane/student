@@ -159,7 +159,7 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
                             showRejectDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
                 ) { Text("Reject") }
             },
             dismissButton = {
@@ -195,7 +195,7 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
                             if (doc.is_verified) {
                                 Text("Verified", color = Color.Green, style = MaterialTheme.typography.bodySmall)
                             } else {
-                                Text("Pending Verification", color = Color.Red, style = MaterialTheme.typography.bodySmall)
+                                Text("Pending Verification", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         // Open In-App
@@ -252,13 +252,13 @@ fun AdmissionDetailView(app: AdmissionApplication, onBack: () -> Unit, onEnroll:
             if (currentApp.current_phase != "REJECTED" && currentApp.current_phase != "ENROLLED") {
                 OutlinedButton(
                     onClick = { showRejectDialog = true },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF455A64)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Reject Application")
                 }
             } else if (currentApp.current_phase == "REJECTED") {
-                 Text("Application Rejected", color = Color.Red, style = MaterialTheme.typography.titleMedium)
+                 Text("Application Rejected", color = Color(0xFF455A64), style = MaterialTheme.typography.titleMedium)
                  if (!currentApp.rejection_reason.isNullOrBlank()) {
                      Text("Reason: ${currentApp.rejection_reason}", style = MaterialTheme.typography.bodyMedium)
                  }

@@ -121,7 +121,7 @@ fun AdminDashboardScreen(user: User, onNavigate: (String) -> Unit) {
                     ServiceCard(
                         title = "Users & Roles",
                         icon = Icons.Default.ManageAccounts,
-                        color = Color(0xFFC62828),
+                        color = Color(0xFF455A64),
                         description = "Create users, manage access",
                         onClick = { onNavigate("admin_create_user") }
                     )
@@ -206,7 +206,7 @@ fun AdminHeaderSection(user: User, stats: com.example.android.data.network.ApiSe
 @Composable
 fun StatusChip(label: String, value: String, isGood: Boolean = true) {
     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (isGood) MaterialTheme.colorScheme.onPrimaryContainer else Color.Red)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (isGood) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.error)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
     }
 }

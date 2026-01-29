@@ -25,9 +25,9 @@ import com.example.android.ui.components.*
 import kotlin.random.Random
 
 @Composable
-fun ExamCardScreen(
-    repository: AcademicsRepository = remember { AcademicsRepository() }
-) {
+fun ExamCardScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repository = remember { AcademicsRepository(context) }
     var userId by remember { mutableStateOf<String?>(null) }
     val items = remember { mutableStateListOf<Map<String, Any>>() }
     // State for Fee Balance
@@ -86,14 +86,14 @@ fun ExamCardScreen(
                             imageVector = Icons.Default.Lock,
                             contentDescription = "Locked",
                             modifier = Modifier.size(64.dp),
-                            tint = Color(0xFFD32F2F)
+                            tint = Color(0xFFF57C00)
                         )
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = "Exam Card Locked",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFD32F2F)
+                            color = Color(0xFFF57C00)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
@@ -111,7 +111,7 @@ fun ExamCardScreen(
                         Spacer(modifier = Modifier.height(32.dp))
                         Button(
                             onClick = { /* Navigate to Finance */ },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
                         ) {
                             Text("Pay Fees Now")
                         }

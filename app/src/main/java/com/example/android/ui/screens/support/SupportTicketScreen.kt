@@ -66,7 +66,7 @@ fun SupportTicketScreen(
                         DashboardCard(
                             title = ticket["title"] as? String ?: "No Subject",
                             icon = if (isResolved) Icons.Default.Check else Icons.Default.Warning,
-                            color = if (isResolved) Color(0xFF2E7D32) else Color(0xFFD32F2F)
+                            color = if (isResolved) Color(0xFF2E7D32) else Color(0xFFFF9800)
                         ) {
                             Text(ticket["description"] as? String ?: "No description", style = MaterialTheme.typography.bodyMedium)
                             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

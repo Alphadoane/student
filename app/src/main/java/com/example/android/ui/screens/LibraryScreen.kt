@@ -193,7 +193,7 @@ fun BookCard(book: VirtualCampusRepository.Book) {
                     
                     // Status Badge
                     Surface(
-                        color = if(book.status == "Available") Color(0xFFE8F5E9) else if (book.status == "Borrowed") Color(0xFFFFEBEE) else Color(0xFFFFF3E0),
+                        color = if(book.status == "Available") Color(0xFFE8F5E9) else if (book.status == "Borrowed") Color(0xFFECEFF1) else Color(0xFFFFF3E0),
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
@@ -201,7 +201,7 @@ fun BookCard(book: VirtualCampusRepository.Book) {
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if(book.status == "Available") Color(0xFF2E7D32) else if (book.status == "Borrowed") Color(0xFFC62828) else Color(0xFFEF6C00)
+                            color = if(book.status == "Available") Color(0xFF2E7D32) else if (book.status == "Borrowed") Color(0xFF455A64) else Color(0xFFEF6C00)
                         )
                     }
                     

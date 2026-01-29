@@ -34,5 +34,9 @@ object Routes {
     const val VC_MEETING_ROOM = "vc_meeting_room/{roomId}" // New Route
 
     // Complaint subroutes
+    // Complaint subroutes
     const val COMPLAINTS = "complaints"
+    
+    // Health
+    const val HEALTH = "health"
 }
