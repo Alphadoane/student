@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Election, Candidate, Vote
+from student_api.voting.models import Election, Candidate, Vote
 
 class CandidateSerializer(serializers.ModelSerializer):
     vote_count = serializers.IntegerField(read_only=True)
