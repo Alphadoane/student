@@ -118,7 +118,8 @@ class SubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Submission
         fields = ['id', 'course_work', 'student', 'student_name', 'admission_no', 'file', 'submitted_at', 'score', 'remarks']
-        read_only_fields = ['submitted_at']
+        fields = ['id', 'course_work', 'student', 'student_name', 'admission_no', 'file', 'submitted_at', 'score', 'remarks']
+        read_only_fields = ['submitted_at', 'score', 'remarks', 'student']
 
 class CourseOptionSerializer(serializers.ModelSerializer):
     class Meta:

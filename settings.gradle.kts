@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StudentPortal"
-include(":app")
+include(":app", ":shared", ":desktopApp")

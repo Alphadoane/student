@@ -48,15 +48,20 @@ def upload_document(request, application_id):
     """
     app = get_object_or_404(AdmissionApplication, application_id=application_id)
     
-    # Check if files are attached
-    if 'file' not in request.FILES:
-        return Response({"detail": "No file provided"}, status=400)
-    
-    doc_type = request.data.get('document_type')
-    if not doc_type:
-        return Response({"detail": "Document type required"}, status=400)
-        
     try:
+        # Check if files are attached
+        if 'file' not in request.FILES:
+            return Response({"detail": "No file provided"}, status=400)
+    
+        doc_type = request.data.get('document_type')
+        if not doc_type:
+            return Response({"detail": "Document type required"}, status=400)
+            
+        # [SEC-04] IDOR FIX: Verify ownership using National ID (simulated session)
+        national_id = request.data.get('national_id')
+        if not national_id or app.national_id != national_id:
+            return Response({"detail": "Verification failed: National ID required matches application"}, status=403)
+
         doc = AdmissionDocument.objects.create(
             application=app,
             document_type=doc_type,
@@ -94,10 +99,22 @@ def check_status(request):
     if not query:
         return Response({"detail": "Query parameter 'q' required"}, status=400)
         
-    app = AdmissionApplication.objects.filter(national_id=query).first() or \
-          AdmissionApplication.objects.filter(application_id=query).first()
-          
+    # [SEC-05] Privacy Leak FIX: Require email verification
+    email_verification = request.query_params.get('verify_email')
+    
+    # Try finding by National ID first, then App ID
+    app = AdmissionApplication.objects.filter(national_id=query).first()
+    if not app:
+        app = AdmissionApplication.objects.filter(application_id=query).first()
+        
     if app:
+        # Check if email provided matches (Case insensitive)
+        if not email_verification or app.email.lower() != email_verification.lower():
+             # Return fake 404 or specific error?
+             # Better to return generic 404 if verification fails to prevent enumeration, 
+             # but for usability, maybe 401. Let's stick to "Not Found" or explicit verify error.
+             return Response({"detail": "Verification failed. Email does not match records."}, status=403)
+             
         return Response(ApplicationStatusSerializer(app).data)
     return Response({"detail": "Application not found"}, status=404)
 
