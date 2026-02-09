@@ -1,4 +1,3 @@
-
 import os
 import django
 import sys
@@ -8,7 +7,7 @@ sys.path.append(os.getcwd())
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'student_api.settings')
 django.setup()
 
-from student_api.core.models import Lecturer, Course, Lecture, Program, Department
+from student_api.academics.models import Lecturer, Course, Lecture, Program, Department
 
 try:
     lecturer = Lecturer.objects.get(user__email="peter.pan@kcau.ac.ke")
@@ -42,3 +41,5 @@ try:
 
 except Lecturer.DoesNotExist:
     print("Lecturer peter.pan not found")
+except Exception as e:
+    print(f"Error: {e}")

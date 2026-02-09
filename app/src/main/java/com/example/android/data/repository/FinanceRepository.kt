@@ -27,8 +27,30 @@ class FinanceRepository(context: Context? = null) {
         } catch(e: Exception) { mapOf("balance" to 0.0, "currency" to "KES", "billed" to 0.0, "paid" to 0.0) }
     }
 
-    suspend fun processPayment(userId: String, amount: Double, method: String): Result<String> {
-        return Result.failure(Exception("Payment not yet implemented"))
+    suspend fun initiateStkPush(paymentType: String, amount: Double?): Result<String> {
+        return try {
+            val res = api.initiateStkPush(ApiService.StkPushRequest(paymentType, amount))
+            if (res.isSuccessful) {
+                Result.success("STK Push initiated successfully")
+            } else {
+                Result.failure(Exception(res.errorBody()?.string() ?: "Failed to initiate payment"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun initiateBankPayment(paymentType: String, amount: Double?): Result<ApiService.PaystackInitResponse> {
+        return try {
+            val res = api.initiatePaystackPayment(ApiService.StkPushRequest(paymentType, amount))
+            if (res.isSuccessful && res.body() != null) {
+                Result.success(res.body()!!)
+            } else {
+                Result.failure(Exception(res.errorBody()?.string() ?: "Failed to initiate bank payment"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     suspend fun getReceipts(userId: String): List<Map<String, Any>> {

@@ -24,6 +24,7 @@ logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.txt
 
 # Runtime data
 pids/
@@ -33,7 +34,7 @@ pids/
 # Coverage
 coverage/
 
-# Android
+# Android / Multiplatform
 .gradle/
 /local.properties
 /.idea/caches
@@ -43,11 +44,21 @@ coverage/
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
+build/
+*/build/
 app/build/
+shared/build/
+desktopApp/build/
 /captures
 .externalNativeBuild
 .cxx
+
+# Python
+__pycache__/
+*.pyc
+backend/db.sqlite3
+backend/student_api/*/migrations/__pycache__/
+backend/student_api/core/migrations/__pycache__/
 
 # Keystore files
 *.jks

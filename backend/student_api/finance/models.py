@@ -22,7 +22,22 @@ class Payment(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     payment_method = models.CharField(max_length=50)
-    reference = models.CharField(max_length=100, unique=True)
+    PAYMENT_RAIL_CHOICES = [
+        ('MPESA', 'M-Pesa'),
+        ('BANK_PESALINK', 'PesaLink (Bank Transfer)'),
+        ('OTHER', 'Other'),
+    ]
+    payment_rail = models.CharField(max_length=20, choices=PAYMENT_RAIL_CHOICES, default='MPESA')
+    provider_reference = models.CharField(max_length=100, unique=True, null=True, blank=True) # Gateway transaction ID
+    metadata = models.JSONField(null=True, blank=True) # For additional data like bank name, logs, etc.
+    
+    PAYMENT_STATUS = [
+        ('PENDING', 'Pending'),
+        ('PROCESSING', 'Processing'),
+        ('SUCCESS', 'Success'),
+        ('FAILED', 'Failed'),
+    ]
+    status = models.CharField(max_length=20, choices=PAYMENT_STATUS, default='PENDING')
     paid_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:

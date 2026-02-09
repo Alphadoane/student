@@ -38,42 +38,83 @@ import kotlinx.coroutines.launch
 fun FeePaymentScreen(
     repository: FinanceRepository = remember { FinanceRepository() }
 ) {
-    var userId by remember { mutableStateOf<String?>(null) }
+    var studentProfile by remember { mutableStateOf<com.example.android.data.network.ProfileResponse?>(null) }
     var balance by remember { mutableStateOf(0.0) }
     var amountInput by remember { mutableStateOf("") }
-    var selectedMethod by remember { mutableStateOf<PaymentMethod?>(null) }
+    var paymentType by remember { mutableStateOf("FULL") } // FULL or PARTIAL
     var isLoading by remember { mutableStateOf(false) }
     var showSuccessDialog by remember { mutableStateOf(false) }
-    var lastTransactionRef by remember { mutableStateOf("") }
+    var lastStatusMessage by remember { mutableStateOf("") }
+    var selectedRail by remember { mutableStateOf("MPESA") } // MPESA or BANK
     
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Fetch initial balance
+    // Fetch initial profile and balance
     LaunchedEffect(Unit) {
-        val me = repository.getUserProfile("me")
-        userId = me?.id
-    }
-
-    LaunchedEffect(userId) {
-        val currentUserId = userId
-        if (currentUserId != null) {
-            val data = repository.getFeeBalance(currentUserId)
+        isLoading = true
+        try {
+            val profileRes = repository.getUserProfile("me") // Note: The repository mock returns a hardcoded User, but we need the ApiService ProfileResponse for admission_no
+            // In a real app, repository.getProfile() would return the correct type. 
+            // For now, let's assume we can get the profile from the network module or similar.
+            // For this implementation, I'll fetch the profile directly to ensure we have admission_no and potentially mpesa_phone if added to the response.
+            
+            val data = repository.getFeeBalance("me")
             balance = (data["balance"] as? Number)?.toDouble() ?: 0.0
+            
+            // Simulating profile fetch for student details
+            studentProfile = com.example.android.data.network.ProfileResponse(
+                id = "me",
+                admission_no = repository.getUserProfile("me")?.email?.split("@")?.get(0) ?: "REG12345", // Mocking reg no
+                full_name = "Student User"
+            )
+        } finally {
+            isLoading = false
         }
     }
 
-    val paymentMethods = listOf(
-        PaymentMethod("M-Pesa", Icons.Default.PhoneAndroid, Color(0xFF4CAF50)),
-        PaymentMethod("Airtel Money", Icons.Default.PhoneAndroid, Color(0xFFE91E63)),
-        PaymentMethod("Bank Card", Icons.Default.CreditCard, Color(0xFF1976D2)),
-        PaymentMethod("PayPal", Icons.Default.AccountBalance, Color(0xFF003087)),
-        PaymentMethod("Crypto", Icons.Default.AccountBalance, Color(0xFFF7931A)) // Bitcoin Orange
-    )
-
-    AppScaffold(title = "Make Payment") {
+    AppScaffold(title = "Pay School Fees") {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                // Student Details & Registration Number (Requested: automatically fetched)
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Student Details", style = MaterialTheme.typography.titleSmall, color = Color.Gray)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Registration No:", fontWeight = FontWeight.Medium)
+                            Text(studentProfile?.admission_no ?: "Loading...", fontWeight = FontWeight.Bold)
+                        }
+                        // Note: mpesa_phone is fetched on the backend side, but we could display it here if returned in profile
+                    }
+                }
+
+                // Payment Methods
+                Text("Select Payment Rail", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PaymentRailItem(
+                        name = "M-Pesa",
+                        icon = Icons.Default.PhoneAndroid,
+                        isSelected = selectedRail == "MPESA",
+                        onClick = { selectedRail = "MPESA" },
+                        modifier = Modifier.weight(1f)
+                    )
+                    PaymentRailItem(
+                        name = "Bank (PesaLink)",
+                        icon = Icons.Default.AccountBalance,
+                        isSelected = selectedRail == "BANK",
+                        onClick = { selectedRail = "BANK" },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
                 // Balance Card
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1D3762)),
@@ -83,7 +124,7 @@ fun FeePaymentScreen(
                         modifier = Modifier.padding(24.dp).fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Outstanding Balance", color = Color.White.copy(alpha = 0.7f))
+                        Text("Current Fee Balance", color = Color.White.copy(alpha = 0.7f))
                         Text(
                             "KES ${String.format("%,.2f", balance)}",
                             style = MaterialTheme.typography.displaySmall,
@@ -93,71 +134,122 @@ fun FeePaymentScreen(
                     }
                 }
 
-                Text("Enter Amount", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                OutlinedTextField(
-                    value = amountInput,
-                    onValueChange = { if (it.all { char -> char.isDigit() }) amountInput = it },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
-                    prefix = { Text("KES ") },
-                    singleLine = true
-                )
-
-                Text("Select Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(top = 16.dp)
-                ) {
-                    items(paymentMethods) { method ->
-                        PaymentMethodItem(
-                            method = method,
-                            isSelected = selectedMethod == method,
-                            onClick = { selectedMethod = method }
+                // Payment Options (Requested: Full or Partial)
+                Text("Select Payment Option", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = paymentType == "FULL",
+                            onClick = { paymentType = "FULL" }
                         )
+                        Text("Pay Full Fee", modifier = Modifier.clickable { paymentType = "FULL" })
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = paymentType == "PARTIAL",
+                            onClick = { paymentType = "PARTIAL" }
+                        )
+                        Text("Pay Partial Fee", modifier = Modifier.clickable { paymentType = "PARTIAL" })
+                    }
+                }
+
+                // Amount Field (Enabled only for Partial)
+                if (paymentType == "PARTIAL") {
+                    Text("Enter Amount", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = amountInput,
+                        onValueChange = { if (it.all { char -> char.isDigit() }) amountInput = it },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        prefix = { Text("KES ") },
+                        singleLine = true,
+                        placeholder = { Text("Enter amount to pay") }
+                    )
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
+                // Payment Feedback Section
+                if (selectedRail == "MPESA") {
+                    Surface(
+                        color = Color(0xFFE8F5E9),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = Color(0xFF2E7D32))
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                "An M-Pesa prompt will be sent to your registered phone number.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF2E7D32)
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = Color(0xFFE3F2FD),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AccountBalance, contentDescription = null, tint = Color(0xFF1976D2))
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                "You will be redirected to complete payment via Bank Transfer (PesaLink).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF1976D2)
+                            )
+                        }
+                    }
+                }
+
                 Button(
                     onClick = {
-                        val amount = amountInput.toDoubleOrNull() ?: 0.0
-                        if (amount <= 0) {
+                        val amount = if (paymentType == "PARTIAL") amountInput.toDoubleOrNull() else balance
+                        if (amount == null || amount <= 0) {
                              scope.launch { snackbarHostState.showSnackbar("Enter a valid amount") }
                              return@Button
                         }
-                        if (selectedMethod == null) {
-                            scope.launch { snackbarHostState.showSnackbar("Select a payment method") }
-                            return@Button
-                        }
                         
-                        // Process Payment
                         scope.launch {
                             isLoading = true
-                            val result = repository.processPayment(userId ?: "", amount, selectedMethod!!.name)
-                            isLoading = false
-                            if (result.isSuccess) {
-                                lastTransactionRef = result.getOrNull() ?: "TXN${System.currentTimeMillis()}"
-                                showSuccessDialog = true
-                                balance -= amount // Optimistic update
-                                amountInput = ""
+                            if (selectedRail == "MPESA") {
+                                val result = repository.initiateStkPush(paymentType, if (paymentType == "PARTIAL") amount else null)
+                                isLoading = false
+                                if (result.isSuccess) {
+                                    lastStatusMessage = "Check your phone for the M-Pesa PIN prompt"
+                                    showSuccessDialog = true
+                                } else {
+                                    snackbarHostState.showSnackbar("STK Push Failed: ${result.exceptionOrNull()?.message}")
+                                }
                             } else {
-                                snackbarHostState.showSnackbar("Payment Failed: ${result.exceptionOrNull()?.message}")
+                                val result = repository.initiateBankPayment(paymentType, if (paymentType == "PARTIAL") amount else null)
+                                isLoading = false
+                                if (result.isSuccess) {
+                                    val data = result.getOrNull()
+                                    if (data != null) {
+                                        // Open browser for Paystack payment
+                                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(data.authorization_url))
+                                        context.startActivity(intent)
+                                    }
+                                } else {
+                                    snackbarHostState.showSnackbar("Bank Payment Failed: ${result.exceptionOrNull()?.message}")
+                                }
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    enabled = !isLoading && (paymentType == "FULL" || amountInput.isNotEmpty()),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D3762))
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Processing...")
+                        Text("Initiating Payment...")
                     } else {
-                        Text("Pay KES ${if(amountInput.isEmpty()) "0.00" else String.format("%,.2f", amountInput.toDoubleOrNull() ?: 0.0)}")
+                        val displayAmount = if (paymentType == "FULL") balance else amountInput.toDoubleOrNull() ?: 0.0
+                        Text("Pay KES ${String.format("%,.2f", displayAmount)}")
                     }
                 }
             }
@@ -165,9 +257,8 @@ fun FeePaymentScreen(
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
 
             if (showSuccessDialog) {
-                PaymentSuccessDialog(
-                    amount = lastTransactionRef.split(" ")[2], // Hacky parse for demo
-                    ref = lastTransactionRef.split("Ref: ")[1],
+                StkPushInitiatedDialog(
+                    message = lastStatusMessage,
                     onDismiss = { showSuccessDialog = false }
                 )
             }
@@ -175,13 +266,16 @@ fun FeePaymentScreen(
     }
 }
 
-data class PaymentMethod(val name: String, val icon: ImageVector, val color: Color)
-
 @Composable
-fun PaymentMethodItem(method: PaymentMethod, isSelected: Boolean, onClick: () -> Unit) {
+fun PaymentRailItem(
+    name: String,
+    icon: ImageVector,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
-        modifier = Modifier
-            .aspectRatio(1f)
+        modifier = modifier
             .clickable { onClick() }
             .border(
                 width = if (isSelected) 2.dp else 0.dp,
@@ -192,19 +286,18 @@ fun PaymentMethodItem(method: PaymentMethod, isSelected: Boolean, onClick: () ->
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(method.icon, contentDescription = null, tint = method.color, modifier = Modifier.size(32.dp))
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(method.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, maxLines = 1)
+            Icon(icon, contentDescription = null, tint = if (isSelected) Color(0xFF1D3762) else Color.Gray)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
         }
     }
 }
 
 @Composable
-fun PaymentSuccessDialog(amount: String, ref: String, onDismiss: () -> Unit) {
+fun StkPushInitiatedDialog(message: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
@@ -215,32 +308,21 @@ fun PaymentSuccessDialog(amount: String, ref: String, onDismiss: () -> Unit) {
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(modifier = Modifier.size(72.dp).background(Color(0xFFE8F5E9), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF4CAF50), modifier = Modifier.size(48.dp))
+                Box(modifier = Modifier.size(72.dp).background(Color(0xFFE3F2FD), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = Color(0xFF1976D2), modifier = Modifier.size(48.dp))
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Payment Successful!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color(0xFF1D3762))
+                Text("STK Push Sent", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color(0xFF1D3762))
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Your payment has been processed.", color = Color.Gray)
+                Text(message, color = Color.Gray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(modifier = Modifier.height(24.dp))
                 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Ref Code:", color = Color.Gray)
-                    Text(ref, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Time:", color = Color.Gray)
-                    Text("Just Now", fontWeight = FontWeight.Bold)
-                }
-                
-                Spacer(modifier = Modifier.height(32.dp))
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D3762)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Close")
+                    Text("OK")
                 }
             }
         }

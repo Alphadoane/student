@@ -195,6 +195,39 @@ python manage.py runserver 0.0.0.0:8000
 3.  **Login**: Use credentials from your database (or create a superuser via `python manage.py createsuperuser`)
 4.  **Explore Features**: Navigate through all sections using the side drawer
 
+## 🐳 Docker Setup
+
+### **Prerequisites**
+- **Docker**: Installed and running
+
+### **Run with Docker Compose**
+1. **Build and Start**:
+   ```bash
+   docker-compose up --build
+   ```
+2. **Apply Migrations** (First run only):
+   ```bash
+   docker-compose exec backend python manage.py migrate
+   ```
+3. **Create Superuser** (Optional):
+   ```bash
+   docker-compose exec backend python manage.py createsuperuser
+   ```
+4. **Services**:
+   - Backend: `http://localhost:8000`
+   - Database: `postgres:15` (internal)
+
+### **Automation Scripts (Windows)**
+- **Start Backend**: Double-click `start_docker.bat` to build, start, and migrate automatically.
+- **Stop Backend**: Double-click `stop_docker.bat` to shutdown services.
+- **Start Desktop App**: Double-click `start_desktop.bat` (Sets JAVA_HOME and runs).
+
+
+### **Stop Services**
+```bash
+docker-compose down
+```
+
 ## 🔧 Backend API Documentation
 
 ### **API Base URL**
@@ -359,8 +392,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 For support and questions:
 - **Issues**: Create an issue on GitHub
 - **Documentation**: Check the `/docs` folder
-- **Email**: [Your Email]
+- **Email**: [alphadoane@gmail.com](mailto:alphadoane@gmail.com)
 
 ---
 
-**Built with ❤️ for students, by developers**
+**Built with ❤️ for students, by alphadoane**

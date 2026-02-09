@@ -259,7 +259,7 @@ interface ApiService {
     data class ClearanceItem(
         val department: String? = null,
         val status: String? = null,
-            val remark: String? = null
+        val remark: String? = null
     )
     @Serializable
     data class ClearanceResponse(val items: List<ClearanceItem>)
@@ -285,6 +285,25 @@ interface ApiService {
     
     @GET("finance/receipts")
     suspend fun getReceipts(): Response<ReceiptsResponse>
+
+    @Serializable
+    data class StkPushRequest(
+        @SerialName("payment_type") val paymentType: String,
+        val amount: Double? = null
+    )
+
+    @POST("finance/stk-push")
+    suspend fun initiateStkPush(@Body request: StkPushRequest): Response<Map<String, String>>
+
+    @Serializable
+    data class PaystackInitResponse(
+        @SerialName("authorization_url") val authorizationUrl: String,
+        @SerialName("access_code") val accessCode: String,
+        val reference: String
+    )
+
+    @POST("finance/paystack-initialize")
+    suspend fun initiatePaystackPayment(@Body request: StkPushRequest): Response<PaystackInitResponse>
 
     // Support
     @Serializable
@@ -437,4 +456,3 @@ data class PasswordResetVerify(val email: String, val otp_code: String, val new_
 
 @Serializable
 data class ApiResponse(val detail: String) // Generic response wrapper
-
