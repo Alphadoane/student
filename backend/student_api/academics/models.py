@@ -69,6 +69,7 @@ class Student(models.Model):
         ('withdrawn', 'Withdrawn'),
     ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    mpesa_phone = models.CharField(max_length=15, blank=True, null=True)
     
     class Meta:
         db_table = 'students'

@@ -45,11 +45,15 @@ def check_python_environment():
         return False
     
     try:
-        import pymysql
-        print_success("MySQL client available")
+        import psycopg
+        print_success("PostgreSQL adapter (psycopg) available")
     except ImportError:
-        print_error("MySQL client not installed")
-        return False
+        try:
+            import psycopg2
+            print_success("PostgreSQL adapter (psycopg2) available")
+        except ImportError:
+            print_error("PostgreSQL adapter not installed")
+            return False
     
     try:
         import rest_framework
@@ -61,7 +65,7 @@ def check_python_environment():
     return True
 
 def check_database_connection():
-    """Check MySQL database connection"""
+    """Check PostgreSQL database connection"""
     print_header("Database Connection Check")
     
     try:
@@ -89,15 +93,20 @@ def check_database_tables():
     try:
         from django.db import connection
         with connection.cursor() as cursor:
-            cursor.execute("SHOW TABLES")
+            # PostgreSQL equivalent of SHOW TABLES
+            cursor.execute("""
+                SELECT table_name 
+                FROM information_schema.tables 
+                WHERE table_schema = 'public'
+            """)
             tables = [row[0] for row in cursor.fetchall()]
             
             required_tables = [
-                'auth_user',
-                'core_studentprofile',
-                'core_courseregistration',
-                'core_election',
-                'core_vote'
+                'users',
+                'students',
+                'course_registrations',
+                'elections',
+                'votes'
             ]
             
             missing_tables = [table for table in required_tables if table not in tables]
@@ -117,21 +126,20 @@ def check_sample_data():
     print_header("Sample Data Check")
     
     try:
-        from django.contrib.auth.models import User
-        from student_api.core.models import StudentProfile
+        from student_api.core.models import User
+        from student_api.academics.models import Student
         
         user_count = User.objects.count()
-        profile_count = StudentProfile.objects.count()
+        student_count = Student.objects.count()
         
         if user_count == 0:
             print_error("No users found in database")
             return False
         
-        if profile_count == 0:
-            print_error("No student profiles found")
-            return False
+        if student_count == 0:
+            print_warning("No students found (might be okay if only admin exists)")
         
-        print_success(f"Found {user_count} users and {profile_count} profiles")
+        print_success(f"Found {user_count} users and {student_count} students")
         return True
     except Exception as e:
         print_error(f"Error checking sample data: {e}")
@@ -174,7 +182,7 @@ def test_api_endpoints():
         try:
             if method == "POST" and endpoint == "/auth/login":
                 # Test login endpoint
-                data = {"username": "student1", "password": "password123"}
+                data = {"username": "student1@kcau.ac.ke", "password": "student123"}
                 response = requests.post(f"{base_url}{endpoint}", json=data, timeout=5)
             else:
                 # Test GET endpoints (will fail without auth, but should not crash)
@@ -196,7 +204,7 @@ def test_authentication():
     
     try:
         # Test login
-        login_data = {"username": "student1", "password": "password123"}
+        login_data = {"username": "student1@kcau.ac.ke", "password": "student123"}
         response = requests.post("http://localhost:8000/api/auth/login", json=login_data, timeout=5)
         
         if response.status_code == 200:
@@ -270,10 +278,11 @@ def generate_report(results):
     else:
         print_error("❌ Some checks failed. Please fix the issues above.")
         print("\nCommon fixes:")
-        print("1. Start MySQL: net start MySQL80 (Windows) or brew services start mysql (macOS)")
-        print("2. Run migrations: python manage.py migrate")
-        print("3. Create sample data: python manage.py create_sample_data")
-        print("4. Start server: python manage.py runserver 0.0.0.0:8000")
+        print("1. Start PostgreSQL: net start postgresql-x64-15 (Windows) or pg_ctl start")
+        print("2. Run database setup: python setup_postgres.py")
+        print("3. Run migrations: python manage.py migrate")
+        print("4. Seed database: python scripts/seed_db.py")
+        print("5. Start server: python manage.py runserver 0.0.0.0:8000")
 
 def main():
     """Main diagnosis function"""

@@ -22,8 +22,12 @@ from .academics import (
     academics_clearance
 )
 from .finance import (
-    finance_balance as finance_view_balance, 
-    finance_statement as finance_receipts
+    finance_balance, 
+    finance_statement,
+    finance_stk_push,
+    finance_mpesa_callback,
+    finance_paystack_initialize,
+    finance_paystack_webhook
 )
 from .support import support_tickets, support_ticket_detail, update_ticket_status
 from .voting import (

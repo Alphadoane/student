@@ -14,8 +14,12 @@ urlpatterns = [
     path("academics/result", views.academics_exam_result),
     
     # Finance
-    path("finance/view-balance", views.finance_view_balance),
-    path("finance/receipts", views.finance_receipts),
+    path("finance/view-balance", views.finance_balance),
+    path("finance/receipts", views.finance_statement),
+    path("finance/stk-push", views.finance_stk_push),
+    path("finance/mpesa-callback", views.finance_mpesa_callback),
+    path("finance/paystack-initialize", views.finance_paystack_initialize),
+    path("finance/paystack-webhook", views.finance_paystack_webhook),
     
     # Support
     path("support/tickets", views.support_tickets),

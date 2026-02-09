@@ -159,7 +159,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 CORS_ALLOW_ALL_ORIGINS = False 
 CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:8000 http://127.0.0.1:8000").split(" ")
+CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:8000 http://127.0.0.1:8000 http://localhost:3000").split(" ")
 CORS_ALLOW_METHODS = [
     'DELETE',
     'GET',
@@ -225,3 +225,15 @@ LOGGING = {
 # File Upload Limits
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024 # 10 MB
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024 # 10 MB
+# --- M-Pesa Daraja API Settings ---
+MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY", "PLACEHOLDER_KEY")
+MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET", "PLACEHOLDER_SECRET")
+MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE", "300078")
+MPESA_PASSKEY = os.getenv("MPESA_PASSKEY", "PLACEHOLDER_PASSKEY")
+MPESA_CALLBACK_URL = os.getenv("MPESA_CALLBACK_URL", "https://your-domain.com/api/finance/mpesa-callback")
+MPESA_ENV = os.getenv("MPESA_ENV", "sandbox")
+
+# --- Paystack API Settings ---
+PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "PLACEHOLDER_PAYSTACK_SECRET")
+PAYSTACK_CALLBACK_URL = os.getenv("PAYSTACK_CALLBACK_URL", "https://your-domain.com/api/finance/paystack-callback")
+PAYSTACK_WEBHOOK_URL = os.getenv("PAYSTACK_WEBHOOK_URL", "https://your-domain.com/api/finance/paystack-webhook")
