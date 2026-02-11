@@ -14,12 +14,19 @@ urlpatterns = [
     path("academics/result", views.academics_exam_result),
     
     # Finance
+<<<<<<< HEAD:backend/backend/student_api/core/urls.py
     path("finance/view-balance", views.finance_balance),
     path("finance/receipts", views.finance_statement),
     path("finance/stk-push", views.finance_stk_push),
     path("finance/mpesa-callback", views.finance_mpesa_callback),
     path("finance/paystack-initialize", views.finance_paystack_initialize),
     path("finance/paystack-webhook", views.finance_paystack_webhook),
+=======
+    path("finance/view-balance", views.finance_view_balance),
+    path("finance/receipts", views.finance_receipts),
+    path("finance/mpesa/pay", views.mpesa_initiate_payment),
+    path("finance/mpesa/callback", views.mpesa_callback),
+>>>>>>> 052ce54 (Implement M-Pesa Payment Gateway, fix Finance Screen UI, and resolve Auth token issues):backend/student_api/core/urls.py
     
     # Support
     path("support/tickets", views.support_tickets),

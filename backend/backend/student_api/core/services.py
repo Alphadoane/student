@@ -32,20 +32,36 @@ class UserService:
 
         # 1. Generate Email if not provided
         if not initial_email:
-            names = full_name.lower().split()
-            if len(names) >= 2:
-                base_email = f"{names[0]}.{names[1]}"
+            if role_name == 'student':
+                 # Special generation for students
+                 random_digits = f"{random.randint(1, 99999):05d}"
+                 reg_number = f"30/{random_digits}"
+                 
+                 student_domain = "students.kcau.ac.ke"
+                 email = f"30{random_digits}@{student_domain}"
+                 
+                 # Ensure uniqueness (though probability of collision is low with 5 digits, still good to check)
+                 while User.objects.filter(email=email).exists():
+                     random_digits = f"{random.randint(1, 99999):05d}"
+                     reg_number = f"30/{random_digits}"
+                     email = f"30{random_digits}@{student_domain}"
+                     
             else:
-                base_email = names[0]
-            
-            domain = SystemSettings.get_domain()
-            email = f"{base_email}@{domain}"
-            
-            # Simple collision handling
-            counter = 1
-            while User.objects.filter(email=email).exists():
-                email = f"{base_email}{counter}@{domain}"
-                counter += 1
+                # Standard generation for staff/admin
+                names = full_name.lower().split()
+                if len(names) >= 2:
+                    base_email = f"{names[0]}.{names[1]}"
+                else:
+                    base_email = names[0]
+                
+                domain = SystemSettings.get_domain()
+                email = f"{base_email}@{domain}"
+                
+                # Simple collision handling
+                counter = 1
+                while User.objects.filter(email=email).exists():
+                    email = f"{base_email}{counter}@{domain}"
+                    counter += 1
         else:
             email = initial_email
             if User.objects.filter(email=email).exists():
@@ -88,7 +104,9 @@ class UserService:
         # 4. Create Student Profile if needed
         if role_name == 'student':
             if not reg_number:
-                reg_number = f"KCA/{random.randint(1000,9999)}/2026"
+                # Should have been generated in step 1 if not provided, but fallback just in case
+                random_digits = f"{random.randint(1, 99999):05d}"
+                reg_number = f"30/{random_digits}"
                 
             program = Program.objects.first()
             if not program:
@@ -124,13 +142,15 @@ class EnrollmentService:
         Takes an AdmissionApplication object (from 'admission' app) and enrolls it.
         """
         # 1. Generate Registration Number
-        # Format: CODE/RAND/YEAR
-        reg_number = f"{app.program_choice.code}/{random.randint(1000,9999)}/{app.intake.split('-')[-1]}"
+        # Format: 30/XXXXX (Zero-padded 5 digits)
+        random_digits = f"{random.randint(1, 99999):05d}"
+        reg_number = f"30/{random_digits}"
         
         # 2. Generate Email
-        domain = SystemSettings.get_domain()
-        local_part = reg_number.replace('/', '-').lower()
-        generated_email = f"{local_part}@{domain}"
+        # Format: 30XXXXX@students.kcau.ac.ke
+        student_domain = "students.kcau.ac.ke"
+        local_part = f"30{random_digits}"
+        generated_email = f"{local_part}@{student_domain}"
         
         # 3. Create or Get User Identity
         user = User.objects.filter(email=generated_email).first()

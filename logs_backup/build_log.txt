@@ -1,0 +1,54 @@
+==========================================
+     Doane Unified OS - Desktop App
+==========================================
+
+[1/2] Checking JAVA_HOME...
+WARNING: JAVA_HOME is not set. Gradle might use its own JDK.
+
+[2/2] Building and Running Desktop App...
+(This may take a while for the first run as it downloads dependencies)
+
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/C:/Users/Dr.%20Malware/.gradle/wrapper/dists/gradle-8.10.2-bin/a04bxjujx95o3nb99gddekhwo/gradle-8.10.2/lib/native-platform-0.22-milestone-26.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+
+> Configure project :desktopApp
+The Provider.forUseAtConfigurationTime method has been deprecated. This is scheduled to be removed in Gradle 9.0. Simply remove the call. Consult the upgrading guide for further information: https://docs.gradle.org/8.10.2/userguide/upgrading_version_7.html#for_use_at_configuration_time_deprecation
+e: file:///D:/Android/desktopApp/build.gradle.kts:24:27: Unresolved reference: TargetFormat
+e: file:///D:/Android/desktopApp/build.gradle.kts:24:45: Unresolved reference: TargetFormat
+e: file:///D:/Android/desktopApp/build.gradle.kts:24:63: Unresolved reference: TargetFormat
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file 'D:\Android\desktopApp\build.gradle.kts' line: 24
+
+* What went wrong:
+Script compilation errors:
+
+  Line 24:             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+                                     ^ Unresolved reference: TargetFormat
+
+  Line 24:             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+                                                       ^ Unresolved reference: TargetFormat
+
+  Line 24:             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+                                                                         ^ Unresolved reference: TargetFormat
+
+3 errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 8s
+
+==========================================
+        BUILD FAILED!
+==========================================
+Please check the error messages above.
+Press any key to continue . . . 
