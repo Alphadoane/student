@@ -22,12 +22,19 @@ from .academics import (
     academics_clearance
 )
 from .finance import (
+<<<<<<< HEAD:backend/backend/student_api/core/api/__init__.py
     finance_balance, 
     finance_statement,
     finance_stk_push,
     finance_mpesa_callback,
     finance_paystack_initialize,
     finance_paystack_webhook
+=======
+    finance_balance as finance_view_balance, 
+    finance_statement as finance_receipts,
+    mpesa_initiate_payment,
+    mpesa_callback
+>>>>>>> 052ce54 (Implement M-Pesa Payment Gateway, fix Finance Screen UI, and resolve Auth token issues):backend/student_api/core/api/__init__.py
 )
 from .support import support_tickets, support_ticket_detail, update_ticket_status
 from .voting import (

@@ -47,8 +47,13 @@ coverage/
 build/
 */build/
 app/build/
+<<<<<<< HEAD
 shared/build/
 desktopApp/build/
+=======
+**/build/
+.transforms/
+>>>>>>> 052ce54 (Implement M-Pesa Payment Gateway, fix Finance Screen UI, and resolve Auth token issues)
 /captures
 .externalNativeBuild
 .cxx
