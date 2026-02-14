@@ -15,8 +15,12 @@ logger = logging.getLogger(__name__)
 @permission_classes([AllowAny])
 def login_view(request):
     try:
-        username = request.data.get('username')
+        # Accept both 'email' and 'username' for backwards compatibility
+        username = request.data.get('email') or request.data.get('username')
         password = request.data.get('password')
+        
+        if not username or not password:
+            return Response({"detail": "Email/username and password are required"}, status=status.HTTP_400_BAD_REQUEST)
         
         user = AuthService.authenticate_user(username, password)
         if not user:

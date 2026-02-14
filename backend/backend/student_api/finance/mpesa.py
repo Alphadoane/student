@@ -27,7 +27,7 @@ class MpesaClient:
         
         headers = {"Authorization": f"Basic {encoded_auth}"}
         try:
-            response = requests.get(url, headers=headers)
+            response = requests.get(url, headers=headers, timeout=30)
             response.raise_for_status()
             return response.json().get('access_token')
         except Exception as e:
@@ -61,11 +61,54 @@ class MpesaClient:
         }
 
         try:
-            response = requests.post(url, json=payload, headers=headers)
+            response = requests.post(url, json=payload, headers=headers, timeout=30)
             response.raise_for_status()
             return response.json()
         except Exception as e:
             logger.error(f"Error initiating M-Pesa STK Push: {str(e)}")
+            if hasattr(e, 'response') and e.response is not None:
+                logger.error(f"Response: {e.response.text}")
+            return None
+
+    def query_transaction(self, checkout_request_id):
+        """
+        Query the status of an STK Push transaction.
+        Useful for checking payment status if callback is delayed or missed.
+        
+        Args:
+            checkout_request_id: The CheckoutRequestID from the STK push response
+            
+        Returns:
+            dict: Transaction status response from Daraja API
+        """
+        access_token = self.get_access_token()
+        if not access_token:
+            return None
+
+        url = f"{self.base_url}/mpesa/stkpushquery/v1/query"
+        timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+        password_str = f"{self.shortcode}{self.passkey}{timestamp}"
+        password = base64.b64encode(password_str.encode()).decode()
+
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json"
+        }
+        
+        payload = {
+            "BusinessShortCode": self.shortcode,
+            "Password": password,
+            "Timestamp": timestamp,
+            "CheckoutRequestID": checkout_request_id
+        }
+
+        try:
+            response = requests.post(url, json=payload, headers=headers, timeout=30)
+            response.raise_for_status()
+            logger.info(f"Transaction query successful for {checkout_request_id}")
+            return response.json()
+        except Exception as e:
+            logger.error(f"Error querying transaction: {str(e)}")
             if hasattr(e, 'response') and e.response is not None:
                 logger.error(f"Response: {e.response.text}")
             return None
