@@ -8,8 +8,6 @@ from student_api.core.models import (
 from student_api.academics.models import (
     Student, Lecturer, Faculty, Department, Program
 )
-# We might need AdmissionApplication but it causes circular import if models are cross-referenced incorrectly.
-# Ideally services shouldn't depend on too many things, but here we process logic.
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -32,22 +30,15 @@ class UserService:
 
         # 1. Generate Email if not provided
         if not initial_email:
-            if role_name == 'student':
-                 # Special generation for students
-                 random_digits = f"{random.randint(1, 99999):05d}"
-                 reg_number = f"30/{random_digits}"
-                 
-                 student_domain = "students.kcau.ac.ke"
-                 email = f"30{random_digits}@{student_domain}"
-                 
-                 # Ensure uniqueness (though probability of collision is low with 5 digits, still good to check)
-                 while User.objects.filter(email=email).exists():
-                     random_digits = f"{random.randint(1, 99999):05d}"
-                     reg_number = f"30/{random_digits}"
-                     email = f"30{random_digits}@{student_domain}"
-                     
+            # For students, use registration number format
+            # Convert "30/00001" to "3000001@students.kcau.ac.ke"
+            if role_name == 'student' and reg_number:
+                # Remove slashes and use just the digits
+                email_prefix = reg_number.replace('/', '').replace('-', '')
+                domain = SystemSettings.get_domain()
+                email = f"{email_prefix}@{domain}"
             else:
-                # Standard generation for staff/admin
+                # For non-students or if no reg_number, use name-based format
                 names = full_name.lower().split()
                 if len(names) >= 2:
                     base_email = f"{names[0]}.{names[1]}"
@@ -104,9 +95,22 @@ class UserService:
         # 4. Create Student Profile if needed
         if role_name == 'student':
             if not reg_number:
-                # Should have been generated in step 1 if not provided, but fallback just in case
-                random_digits = f"{random.randint(1, 99999):05d}"
-                reg_number = f"30/{random_digits}"
+                # Generate sequential registration number in format 30/XXXXX
+                prefix = "30/"
+                last_student = Student.objects.filter(admission_number__startswith=prefix).order_by('-admission_number').first()
+                
+                if last_student:
+                    try:
+                        # Extract the number part (30/00001 -> 00001)
+                        last_seq = int(last_student.admission_number.split('/')[1])
+                        new_seq = last_seq + 1
+                    except (IndexError, ValueError):
+                        # Fallback if format is unexpected
+                        new_seq = 1
+                else:
+                    new_seq = 1  # Start at 30/00001
+                    
+                reg_number = f"{prefix}{new_seq:05d}"
                 
             program = Program.objects.first()
             if not program:
@@ -142,15 +146,28 @@ class EnrollmentService:
         Takes an AdmissionApplication object (from 'admission' app) and enrolls it.
         """
         # 1. Generate Registration Number
-        # Format: 30/XXXXX (Zero-padded 5 digits)
-        random_digits = f"{random.randint(1, 99999):05d}"
-        reg_number = f"30/{random_digits}"
+        # Format: 30/XXXXX (Sequential)
+        prefix = "30/"
+        # Find the last student with this prefix to increment
+        last_student = Student.objects.filter(admission_number__startswith=prefix).order_by('-admission_number').first()
+        
+        if last_student:
+            try:
+                # Extract the number part (30/00001 -> 00001)
+                last_seq = int(last_student.admission_number.split('/')[1])
+                new_seq = last_seq + 1
+            except (IndexError, ValueError):
+                # Fallback if format is unexpected
+                new_seq = 1
+        else:
+            new_seq = 1  # Start at 30/00001
+            
+        reg_number = f"{prefix}{new_seq:05d}"
         
         # 2. Generate Email
-        # Format: 30XXXXX@students.kcau.ac.ke
-        student_domain = "students.kcau.ac.ke"
-        local_part = f"30{random_digits}"
-        generated_email = f"{local_part}@{student_domain}"
+        # Format: 3000001@students.kcau.ac.ke
+        local_part = reg_number.replace('/', '')
+        generated_email = f"{local_part}@students.kcau.ac.ke"
         
         # 3. Create or Get User Identity
         user = User.objects.filter(email=generated_email).first()
